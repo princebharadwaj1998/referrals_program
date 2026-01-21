@@ -631,6 +631,7 @@
             stateKey: "locked_no_code",
             refereesFilter: "all", // all | in_progress | qualified | expired | indirect
             refereesSort: "newest", // newest | highest_earnings | closest_to_qualify | expiring_soon
+            refereesType: "all", // all | new | existing
             leaderboardView: "weekly", // weekly | monthly
             drawer: { type: null, id: null }, // {type:'referee'|'leader', id:string}
             forYouCodeInput: "",
@@ -641,7 +642,9 @@
             wallet: "0xe41...078D",
             twitterLinked: true,
             twitterBannedWithin30d: false,
-            tradingVolumeUSD: 220
+            tradingVolumeUSD: 220,
+            isNewUser: true,
+            signupAt: new Date("2026-01-02T10:00:00.000Z")
           },
           referral: {
             code: "PRED-7G2K",
@@ -649,6 +652,7 @@
             active: false,
             usedCount: 0,
             cap: PRD.referrerCap,
+            underReview: false,
             // When a referee validates this code (for timing rules). For referrer it matters for
             // first-cycle unlock; for referee it defines discount window.
             myCodeValidatedAt: null, // Date
@@ -988,6 +992,9 @@
           const f = store.ui.refereesFilter;
           if (f !== "all") xs = xs.filter(r => r.status === f);
 
+          const t = store.ui.refereesType;
+          if (t !== "all") xs = xs.filter(r => r.type === t);
+
           const s = store.ui.refereesSort;
           if (s === "newest") xs.sort((a,b) => b.codeValidatedAt - a.codeValidatedAt);
           if (s === "highest_earnings") xs.sort((a,b) => b.totalUSD - a.totalUSD);
@@ -1121,6 +1128,7 @@
           store.ui.stateKey = stateKey;
           store.ui.refereesFilter = "all";
           store.ui.refereesSort = "newest";
+          store.ui.refereesType = "all";
           store.ui.leaderboardView = "weekly";
           closeDrawer();
           seedLeaderboard();
@@ -1134,12 +1142,15 @@
           store.user.twitterLinked = true;
           store.user.twitterBannedWithin30d = false;
           store.user.tradingVolumeUSD = 220;
+          store.user.isNewUser = true;
+          store.user.signupAt = new Date("2026-01-02T10:00:00.000Z");
 
           store.referral.code = "PRED-7G2K";
           store.referral.linkBase = "https://pred.example/ref";
           store.referral.active = false;
           store.referral.usedCount = 0;
           store.referral.cap = PRD.referrerCap;
+          store.referral.underReview = false;
           store.referral.myCodeValidatedAt = null;
           store.referral.enteredCode = null;
           store.referral.enteredAt = null;
@@ -1156,6 +1167,7 @@
 
           if (stateKey === "locked_code_entered") {
             store.user.tradingVolumeUSD = 140;
+            store.user.isNewUser = false;
             store.referral.enteredCode = "PRED-7G2K";
             store.referral.enteredAt = addDays(NOW, -6);
             store.referral.validatedAt = store.referral.enteredAt; // relationship created when validated
@@ -1190,6 +1202,7 @@
           if (stateKey === "referrer_cap_reached") {
             store.user.tradingVolumeUSD = 3400;
             store.referral.active = false; // invalid for new joins
+            store.referral.underReview = true;
             seedReferees(100, "mixed");
             store.referral.myCodeValidatedAt = addDays(NOW, -120);
             computeAccruedFromReferees();
@@ -1199,9 +1212,11 @@
           if (stateKey === "referee_qualified_static_eligible") {
             // Referee: new user, applied at signup, qualified within 30d.
             store.user.tradingVolumeUSD = 560;
+            store.user.isNewUser = true;
+            store.user.signupAt = addDays(NOW, -22);
             store.referral.enteredCode = "PRED-7G2K";
             store.referral.appliedAtSignup = true;
-            store.referral.enteredAt = addDays(NOW, -22);
+            store.referral.enteredAt = store.user.signupAt;
             store.referral.validatedAt = store.referral.enteredAt;
             // On qualification, they become a referrer and get a code (PRD).
             store.referral.active = true;
@@ -1211,6 +1226,8 @@
           if (stateKey === "referee_expired_static_dynamic_active") {
             // Referee: missed 30d window for static, dynamic still applies.
             store.user.tradingVolumeUSD = 390; // not qualified within 30d (forfeits static)
+            store.user.isNewUser = false;
+            store.user.signupAt = addDays(NOW, -90);
             store.referral.enteredCode = "PRED-7G2K";
             store.referral.appliedAtSignup = false; // existing user entered later
             store.referral.enteredAt = addDays(NOW, -45); // window expired
@@ -1223,8 +1240,7 @@
             seedReferees(9, "mixed");
             store.referral.myCodeValidatedAt = addDays(NOW, -18); // < 30d, locked
             computeAccruedFromReferees();
-            // Even if there is a past distribution, claiming remains locked until unlockAt.
-            seedDistributionsFromAccrued({ cycles: 1, claimFirst: false });
+            // No distributions until first unlock (PRD).
           }
 
           if (stateKey === "rewards_claimable_available") {
@@ -1299,6 +1315,10 @@
                   <span class="k">Now</span>
                   <span>${fmtDateShort(NOW)}</span>
                 </div>
+                <div class="chip" title="Prototype only">
+                  <span class="k">Mode</span>
+                  <span>Prototype</span>
+                </div>
                 <div class="selectwrap">
                   <select class="select" data-action="state" aria-label="State switcher">
                     ${StateKeys.map(k => `<option value="${k}" ${k===stateKey?"selected":""}>State: ${escapeHtml(StateLabels[k])}</option>`).join("")}
@@ -1369,6 +1389,7 @@
           const nextDist = nextDistributionAt(NOW);
           const unlockAt = firstDistributionUnlockAt();
           const firstLocked = unlockAt && NOW < unlockAt;
+          const lockedHasCode = !!store.referral.enteredCode;
 
           const lockedCard = `
             <div class="hd">
@@ -1401,6 +1422,13 @@
                 </div>
                 <div class="hint">No referral code or sharing options are shown until you qualify (PRD).</div>
               </div>
+              ${lockedHasCode ? `
+                <div class="stat" style="margin-top:12px">
+                  <div class="label">Referee benefits preview (code entered)</div>
+                  <div class="value" style="font-size:14px">${fmtPct(PRD.refereeFeeDiscountRate)} fee discount</div>
+                  <div class="sub">Static ${fmtUSD(PRD.staticRewardUSD)} applies to new users who qualify within 30 days.</div>
+                </div>
+              ` : ""}
             </div>
           `;
 
@@ -1414,12 +1442,16 @@
             </div>
             <div class="bd">
               ${nearCap ? `<div class="banner" style="border-color: rgba(242,201,76,.22); background: linear-gradient(180deg, rgba(242,201,76,.10), rgba(242,201,76,.06));">
-                <div class="msg"><b>Near cap.</b> You’ve used ${used}/${cap}. At ${cap}, your code becomes invalid for new referees, but you keep earning from existing referees (PRD).</div>
+                <div class="msg"><b>Near cap.</b> ${used}/${cap} used — code will disable at ${cap}. Existing rewards continue.</div>
                 <button class="btn" data-action="goto_referees">View referees</button>
               </div>` : ""}
               ${capReached ? `<div class="banner">
                 <div class="msg"><b>Cap reached.</b> You’ve linked ${used}/${cap}. Your code is disabled for new joins. Earnings continue from existing direct/indirect referrals subject to timers.</div>
                 <button class="btn" data-action="goto_referees">View referees</button>
+              </div>` : ""}
+              ${store.referral.underReview ? `<div class="banner" style="border-color: rgba(106,167,255,.22); background: linear-gradient(180deg, rgba(106,167,255,.10), rgba(106,167,255,.06));">
+                <div class="msg"><b>Under review.</b> Your account is under review. Rewards continue to accrue for existing referees unless paused.</div>
+                <button class="btn" data-action="dismiss_enforcement">Acknowledge</button>
               </div>` : ""}
 
               <div class="grid2" style="margin-top:12px">
@@ -1436,9 +1468,13 @@
               </div>
 
               <div class="split" style="margin-top:12px">
-                <button class="btn primary" data-action="copy_code">Copy code</button>
-                <button class="btn" data-action="copy_link">Copy link</button>
-                <button class="btn" data-action="share_stats">Copy “shareable stats” link</button>
+                <button class="btn primary" data-action="copy_code" ${capReached ? "disabled" : ""} title="${capReached ? "Code disabled for new joins" : ""}">${capReached ? "View code" : "Copy code"}</button>
+                <button class="btn" data-action="copy_link" ${capReached ? "disabled" : ""} title="${capReached ? "Code disabled for new joins" : ""}">Copy link</button>
+                <button class="btn" data-action="share_stats" ${capReached ? "disabled" : ""} title="${capReached ? "Code disabled for new joins" : ""}">Copy “shareable stats” link</button>
+              </div>
+
+              <div class="hint" style="margin-top:10px">
+                Cap at ${cap} referees. After cap, code disabled for new joins; rewards continue from existing referees (PRD).
               </div>
 
               <div class="grid3" style="margin-top:12px">
@@ -1488,6 +1524,8 @@
           }), d => d.totalUSD);
           const indirectEarnings = sum(store.referees, r => r.dynIndirectUSD);
 
+          const avgVolume = totalRefs ? Math.round(sum(store.referees, r => r.volumeUSD) / totalRefs) : 0;
+          const avgFees = totalRefs ? Number((sum(store.referees, r => r.feesPaidUSD) / totalRefs).toFixed(2)) : 0;
           const analytics = `
             <div class="hd">
               <div>
@@ -1509,9 +1547,9 @@
                   <div class="sub">${qualifiedRefs} qualified</div>
                 </div>
                 <div class="stat">
-                  <div class="label">Earned this month</div>
+                  <div class="label">Distributed this cycle</div>
                   <div class="value">${fmtUSD(earnedThisMonth)}</div>
-                  <div class="sub">Estimate from distributions</div>
+                  <div class="sub">From distributions</div>
                 </div>
               </div>
               <div class="grid3" style="margin-top:10px">
@@ -1529,6 +1567,23 @@
                   <div class="label">Shareable link</div>
                   <div class="value" style="font-size:12px; font-family: var(--mono)">${fmtUSD(getTotalEarnedLifetimeUSD(), {decimals:2})}</div>
                   <div class="sub">Included in share link</div>
+                </div>
+              </div>
+              <div class="grid3" style="margin-top:10px">
+                <div class="stat">
+                  <div class="label">Avg volume / referee</div>
+                  <div class="value">${fmtUSD(avgVolume, {decimals:0})}</div>
+                  <div class="sub">Quality metric</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Avg fees / referee</div>
+                  <div class="value">${fmtUSD(avgFees)}</div>
+                  <div class="sub">Net fees collected</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Indirect earnings</div>
+                  <div class="value">${fmtUSD(indirectEarnings)}</div>
+                  <div class="sub">Second-degree</div>
                 </div>
               </div>
               <div class="hint" style="margin-top:10px">
@@ -1582,6 +1637,13 @@
                   </select>
                 </div>
                 <div class="selectwrap">
+                  <select class="select" data-action="ref_type" aria-label="Referral type">
+                    <option value="all" ${store.ui.refereesType==="all"?"selected":""}>Type: All</option>
+                    <option value="new" ${store.ui.refereesType==="new"?"selected":""}>Type: New</option>
+                    <option value="existing" ${store.ui.refereesType==="existing"?"selected":""}>Type: Existing</option>
+                  </select>
+                </div>
+                <div class="selectwrap">
                   <select class="select" data-action="ref_sort" aria-label="Sort referees">
                     ${refereeSorts().map(x => `<option value="${x.key}" ${x.key===store.ui.refereesSort?"selected":""}>Sort: ${x.label}</option>`).join("")}
                   </select>
@@ -1618,8 +1680,9 @@
             `;
           }
 
-          const earned = getTotalEarnedLifetimeUSD();
-          const pendingStatic = sum(store.referees.filter(r => r.staticPending), r => PRD.staticRewardUSD);
+          const baseList = list;
+          const earned = sum(baseList, r => r.totalUSD);
+          const pendingStatic = sum(baseList.filter(r => r.staticPending), r => PRD.staticRewardUSD);
           const claimable = getClaimableUSD();
 
           return controls + `
@@ -1649,6 +1712,7 @@
                       <th>Referee</th>
                       <th>Type</th>
                       <th>Status</th>
+                      <th>Static window</th>
                       <th class="num">Volume</th>
                       <th class="num">Progress</th>
                       <th class="num">Reward window</th>
@@ -1664,8 +1728,9 @@
                         </td>
                         <td>${r.type === "new" ? `<span class="pill blue">New</span>` : `<span class="pill">Existing</span>`}</td>
                         <td>${renderStatusPill(r)}</td>
+                        <td>${escapeHtml(r.windowRemaining.text)}</td>
                         <td class="num">${fmtUSD(r.volumeUSD, {decimals:0})}</td>
-                        <td class="num">${Math.floor(r.progress*100)}%</td>
+                        <td class="num">${fmtUSD(r.volumeUSD, {decimals:0})} • ${Math.floor(r.progress*100)}%</td>
                         <td class="num">${escapeHtml(r.rewardWindow.text)}</td>
                         <td class="num" title="Direct (incl static): ${fmtUSD(r.totalDirectUSD)} • Indirect: ${fmtUSD(r.dynIndirectUSD)}">${fmtUSD(r.totalUSD)}</td>
                       </tr>
@@ -1675,7 +1740,7 @@
               </div>
 
               <div class="hint" style="margin-top:10px">
-                Tip: click a row to open the details panel (timers, breakdowns, attribution).
+                Tip: click a row to open the details panel (timers, breakdowns, attribution). Filters apply to table and aggregate cards.
               </div>
             </div>
           `;
@@ -1838,7 +1903,12 @@
           // Exclude me when enforcement is on (PRD).
           const meExcluded = store.enforcement.pausedOrWithheld;
           const meEligible = leaderboardEligible();
-          const myEarnings = getTotalEarnedLifetimeUSD();
+          const windowMs = view === "weekly" ? (7 * 86400000) : (30 * 86400000);
+          const myWindowEarnings = sum(store.rewards.distributions.filter(d => {
+            const ts = new Date(d.distributionAt).getTime();
+            return (NOW.getTime() - ts) <= windowMs;
+          }), d => d.totalUSD);
+          const myEarnings = myWindowEarnings;
           const myDirect = sum(store.referees, r => r.totalDirectUSD);
           const myIndirect = sum(store.referees, r => r.dynIndirectUSD);
 
@@ -1960,7 +2030,7 @@
           `;
 
           // Qualification tracker for referees: $500 within 30 days from signup (new) or from code entry (existing).
-          const windowStart = enteredAt || NOW;
+          const windowStart = (store.user.isNewUser && store.user.signupAt) ? store.user.signupAt : (enteredAt || NOW);
           const windowEnd = addDays(windowStart, PRD.refereeStaticWindowDays);
           const withinWindow = hasCode ? (NOW < windowEnd) : false;
           const qualified = store.user.tradingVolumeUSD >= PRD.volumeThresholdUSD;
@@ -1968,8 +2038,8 @@
           const daysLeft = Math.ceil((windowEnd - NOW) / 86400000);
           const missedStatic = hasCode && !withinWindow && !qualified;
 
-          const staticEligible = hasCode && appliedAtSignup === true && qualified && withinWindow && !store.user.twitterBannedWithin30d;
-          const staticForfeited = hasCode && (appliedAtSignup === false || missedStatic || store.user.twitterBannedWithin30d);
+          const staticEligible = hasCode && store.user.isNewUser && qualified && withinWindow && !store.user.twitterBannedWithin30d;
+          const staticForfeited = hasCode && (!store.user.isNewUser || missedStatic || store.user.twitterBannedWithin30d);
 
           // Fee savings metric (PRD: total fees saved due to 10% discount).
           const assumedFeesPaid = Number((Math.max(0, store.user.tradingVolumeUSD) * 0.0016).toFixed(2)); // deterministic proxy
@@ -2003,8 +2073,9 @@
 
           const forfeits = hasCode ? `
             <div class="hint" style="margin-top:10px">
-              <b>Applied ${appliedAtSignup ? "at signup (new user)" : "after signup (existing user)" }.</b>
-              ${appliedAtSignup ? "You can earn the static reward if you qualify within 30 days." : "Static reward is forfeited for existing user attachments (PRD)."}
+              <b>Applied ${store.user.isNewUser ? "at signup (new user)" : "after signup (existing user)" }.</b>
+              ${store.user.isNewUser ? "You can earn the $10 static reward if you qualify within 30 days." : "Static rewards are forfeited for existing user attachments (PRD)."}
+              ${!store.user.isNewUser ? " Referrer $10 static reward is also forfeited for this relationship." : ""}
               ${missedStatic ? " Your 30-day window expired, so the static reward is forfeited. Dynamic rewards still apply (PRD)." : ""}
               ${store.user.twitterBannedWithin30d ? " Twitter was banned within 30 days, so static rewards are not eligible (PRD)." : ""}
             </div>
@@ -2268,12 +2339,14 @@
         }
 
         function simulateDistribution() {
-          // Create a distribution at the next schedule boundary and move it into history
-          const distAt = lastDistributionAt(NOW);
+          // Create a distribution at the next schedule boundary using undistributed accrued.
+          const distAt = nextDistributionAt(NOW);
           const { start, end } = distributionPeriodFor(distAt);
-          const direct = Number((store.rewards.accruedUSD * 0.17).toFixed(2));
-          const indirect = Number((store.rewards.accruedUSD * 0.03).toFixed(2));
-          const total = Number((direct + indirect).toFixed(2));
+          const distributedSoFar = sum(store.rewards.distributions, d => d.totalUSD);
+          const undistributed = Math.max(0, Number((store.rewards.accruedUSD - distributedSoFar).toFixed(2)));
+          const total = undistributed;
+          const direct = Number((total * 0.82).toFixed(2));
+          const indirect = Number((total - direct).toFixed(2));
           store.rewards.distributions.unshift({
             id: `dist_${fmtDateShort(distAt)}_${store.rewards.distributions.length+1}`,
             periodStart: start,
@@ -2323,6 +2396,10 @@
 
           if (action === "ref_filter") {
             store.ui.refereesFilter = el.value;
+            render();
+          }
+          if (action === "ref_type") {
+            store.ui.refereesType = el.value;
             render();
           }
           if (action === "ref_sort") {
@@ -2403,7 +2480,7 @@
           if (el.tagName === "SELECT") return;
           const action = el.dataset.action;
           // Filters/sorts/state are handled on change to avoid dropdown closing.
-          if (action === "ref_filter" || action === "ref_sort" || action === "state") return;
+          if (action === "ref_filter" || action === "ref_sort" || action === "ref_type" || action === "state") return;
           onAction(action, el);
         });
 
@@ -2418,7 +2495,7 @@
             applyStatePreset(key);
             toast("State switched", StateLabels[key]);
           }
-          if (action === "ref_filter" || action === "ref_sort") onAction(action, el);
+          if (action === "ref_filter" || action === "ref_sort" || action === "ref_type") onAction(action, el);
         });
 
         document.addEventListener("input", (e) => {
