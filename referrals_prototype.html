@@ -1,0 +1,2444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pred — Referrals Prototype</title>
+    <style>
+      :root{
+        --bg0:#0b0d10;
+        --bg1:#0f1216;
+        --bg2:#141922;
+        --bg3:#1a2230;
+        --stroke:#222c3b;
+        --stroke2:#2b374b;
+        --text:#d7dde6;
+        --muted:#8e9aae;
+        --muted2:#6e7a8f;
+        --green:#39d98a;
+        --red:#ff5d5d;
+        --amber:#f2c94c;
+        --blue:#6aa7ff;
+        --shadow: 0 16px 40px rgba(0,0,0,.55);
+        --shadow2: 0 8px 24px rgba(0,0,0,.45);
+        --radius: 14px;
+        --radius2: 10px;
+        --pad: 14px;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body{
+        margin:0;
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(1200px 500px at 25% -10%, rgba(75,98,150,.16), transparent 55%),
+          radial-gradient(900px 450px at 90% 0%, rgba(0,255,163,.06), transparent 55%),
+          linear-gradient(180deg, var(--bg0), var(--bg1));
+      }
+
+      .app{
+        max-width: 1260px;
+        margin: 0 auto;
+        padding: 18px 18px 30px 18px;
+      }
+
+      .topbar{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap: 12px;
+        padding: 12px 12px;
+        border: 1px solid rgba(255,255,255,.05);
+        background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+        border-radius: var(--radius);
+        box-shadow: var(--shadow2);
+        position: sticky;
+        top: 12px;
+        backdrop-filter: blur(10px);
+        z-index: 20;
+      }
+
+      .brand{
+        display:flex;
+        align-items:center;
+        gap: 10px;
+        min-width: 240px;
+      }
+      .logo{
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, rgba(106,167,255,.85), rgba(57,217,138,.55));
+        box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset;
+      }
+      .brand h1{
+        margin:0;
+        font-size: 14px;
+        letter-spacing: .3px;
+        font-weight: 650;
+      }
+      .brand .sub{
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .tabs{
+        display:flex;
+        align-items:center;
+        gap: 10px;
+        flex: 1;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .tab{
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        padding: 8px 10px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select:none;
+        transition: .15s ease;
+      }
+      .tab:hover{
+        color: var(--text);
+        background: rgba(255,255,255,.03);
+        border-color: rgba(255,255,255,.05);
+      }
+      .tab[data-active="true"]{
+        color: var(--text);
+        background: rgba(106,167,255,.10);
+        border-color: rgba(106,167,255,.25);
+      }
+
+      .righttools{
+        display:flex;
+        align-items:center;
+        gap: 10px;
+        min-width: 320px;
+        justify-content: flex-end;
+      }
+
+      .chip{
+        display:flex;
+        align-items:center;
+        gap:8px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255,255,255,.03);
+        border: 1px solid rgba(255,255,255,.06);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .chip .k{
+        color: var(--muted);
+        font-weight: 650;
+      }
+      .select{
+        appearance: none;
+        -webkit-appearance: none;
+        border: 1px solid rgba(255,255,255,.08);
+        background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+        color: var(--text);
+        padding: 8px 32px 8px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+        outline: none;
+      }
+      .select:focus{ box-shadow: 0 0 0 3px rgba(106,167,255,.18); border-color: rgba(106,167,255,.25); }
+      .selectwrap{ position: relative; }
+      .selectwrap:after{
+        content:"";
+        position:absolute;
+        right: 12px; top: 50%;
+        width: 8px; height: 8px;
+        border-right: 2px solid rgba(215,221,230,.6);
+        border-bottom: 2px solid rgba(215,221,230,.6);
+        transform: translateY(-60%) rotate(45deg);
+        pointer-events:none;
+      }
+
+      .main{
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: 1.2fr .8fr;
+        gap: 12px;
+      }
+
+      .card{
+        background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow2);
+        overflow:hidden;
+      }
+      .card .hd{
+        padding: 12px 14px;
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        border-bottom: 1px solid rgba(255,255,255,.05);
+        gap: 12px;
+      }
+      .card .hd .title{
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing:.2px;
+      }
+      .card .hd .desc{
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+      .card .bd{
+        padding: 14px;
+      }
+
+      .grid2{
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .grid3{
+        display:grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+      }
+
+      .stat{
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,.06);
+        background: rgba(0,0,0,.18);
+      }
+      .stat .label{
+        font-size: 11.5px;
+        color: var(--muted);
+        letter-spacing: .2px;
+      }
+      .stat .value{
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: .2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .sub{
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pill{
+        display:inline-flex;
+        align-items:center;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 750;
+        border: 1px solid rgba(255,255,255,.08);
+        background: rgba(255,255,255,.03);
+        color: var(--muted);
+      }
+      .pill.green{ color: rgba(57,217,138,.95); border-color: rgba(57,217,138,.22); background: rgba(57,217,138,.08); }
+      .pill.red{ color: rgba(255,93,93,.95); border-color: rgba(255,93,93,.22); background: rgba(255,93,93,.07); }
+      .pill.amber{ color: rgba(242,201,76,.95); border-color: rgba(242,201,76,.22); background: rgba(242,201,76,.07); }
+      .pill.blue{ color: rgba(106,167,255,.95); border-color: rgba(106,167,255,.22); background: rgba(106,167,255,.08); }
+
+      .row{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap: 10px;
+      }
+
+      .btn{
+        border: 1px solid rgba(255,255,255,.10);
+        background: rgba(255,255,255,.04);
+        color: var(--text);
+        padding: 9px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 750;
+        cursor: pointer;
+        transition: .15s ease;
+        user-select:none;
+      }
+      .btn:hover{ background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+      .btn:active{ transform: translateY(1px); }
+      .btn.primary{
+        background: rgba(106,167,255,.12);
+        border-color: rgba(106,167,255,.28);
+      }
+      .btn.primary:hover{ background: rgba(106,167,255,.16); }
+      .btn.danger{
+        background: rgba(255,93,93,.10);
+        border-color: rgba(255,93,93,.20);
+      }
+      .btn.danger:hover{ background: rgba(255,93,93,.14); }
+      .btn:disabled{
+        opacity:.55;
+        cursor:not-allowed;
+        transform:none;
+      }
+
+      .input{
+        width: 100%;
+        border: 1px solid rgba(255,255,255,.10);
+        background: rgba(0,0,0,.22);
+        color: var(--text);
+        padding: 10px 11px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        outline: none;
+      }
+      .input:focus{ box-shadow: 0 0 0 3px rgba(106,167,255,.16); border-color: rgba(106,167,255,.22); }
+      .hint{
+        margin-top: 7px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+
+      .progress{
+        height: 10px;
+        background: rgba(255,255,255,.06);
+        border: 1px solid rgba(255,255,255,.07);
+        border-radius: 999px;
+        overflow:hidden;
+      }
+      .progress > div{
+        height: 100%;
+        background: linear-gradient(90deg, rgba(106,167,255,.9), rgba(57,217,138,.65));
+        width: 0%;
+      }
+
+      .table{
+        width:100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      .table th, .table td{
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(255,255,255,.05);
+        text-align:left;
+        font-size: 12.5px;
+      }
+      .table th{
+        color: var(--muted);
+        font-size: 11.5px;
+        letter-spacing:.25px;
+        font-weight: 750;
+        text-transform: none;
+      }
+      .table tr[data-clickable="true"]{
+        cursor:pointer;
+      }
+      .table tr[data-clickable="true"]:hover{
+        background: rgba(255,255,255,.03);
+      }
+      .table td.num, .table th.num{
+        text-align:right;
+      }
+      .code{
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        background: rgba(0,0,0,.25);
+        border: 1px solid rgba(255,255,255,.08);
+        letter-spacing: .3px;
+        user-select: all;
+      }
+
+      .muted{ color: var(--muted); }
+      .muted2{ color: var(--muted2); }
+      .green{ color: var(--green); }
+      .red{ color: var(--red); }
+
+      .subtools{
+        display:flex;
+        align-items:center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .split{
+        display:flex;
+        align-items:center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .rail{
+        display:flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .milestone{
+        display:flex;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,.06);
+        background: rgba(0,0,0,.18);
+      }
+      .dot{
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        margin-top: 4px;
+        background: rgba(255,255,255,.10);
+        border: 1px solid rgba(255,255,255,.12);
+        flex: 0 0 auto;
+      }
+      .milestone[data-status="completed"] .dot{ background: rgba(57,217,138,.85); border-color: rgba(57,217,138,.35); }
+      .milestone[data-status="in_progress"] .dot{ background: rgba(106,167,255,.75); border-color: rgba(106,167,255,.35); }
+      .milestone[data-status="locked"] .dot{ background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.10); }
+      .milestone .name{
+        font-weight: 800;
+        font-size: 12.5px;
+      }
+      .milestone .req{
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .milestone .tag{
+        margin-left:auto;
+        align-self: flex-start;
+      }
+
+      .banner{
+        display:flex;
+        align-items:center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,93,93,.22);
+        background: linear-gradient(180deg, rgba(255,93,93,.10), rgba(255,93,93,.06));
+      }
+      .banner .msg{
+        font-size: 12.5px;
+        line-height: 1.35;
+      }
+      .banner .msg b{ font-weight: 850; }
+
+      .toastwrap{
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        display:flex;
+        flex-direction: column;
+        gap: 10px;
+        z-index: 80;
+      }
+      .toast{
+        width: 320px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,.10);
+        background: rgba(15,18,22,.92);
+        box-shadow: var(--shadow);
+        font-size: 12.5px;
+        color: var(--text);
+      }
+      .toast .t{
+        font-weight: 850;
+        margin-bottom: 4px;
+      }
+      .toast .b{
+        color: var(--muted);
+        line-height: 1.35;
+      }
+
+      .drawerbackdrop{
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.35);
+        opacity: 0;
+        pointer-events: none;
+        transition: .18s ease;
+        z-index: 55;
+      }
+      .drawerbackdrop[data-open="true"]{
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .drawer{
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: min(460px, 92vw);
+        background: linear-gradient(180deg, rgba(20,25,34,.98), rgba(15,18,22,.98));
+        border-left: 1px solid rgba(255,255,255,.08);
+        box-shadow: var(--shadow);
+        transform: translateX(102%);
+        transition: .18s ease;
+        z-index: 60;
+        display:flex;
+        flex-direction: column;
+      }
+      .drawer[data-open="true"]{
+        transform: translateX(0%);
+      }
+      .drawer .dh{
+        padding: 14px 14px 10px 14px;
+        border-bottom: 1px solid rgba(255,255,255,.06);
+        display:flex;
+        align-items:flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .drawer .dh .t{
+        font-weight: 900;
+        font-size: 13px;
+      }
+      .drawer .dh .s{
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .drawer .db{
+        padding: 14px;
+        overflow:auto;
+        flex: 1;
+      }
+
+      .seg{
+        display:inline-flex;
+        border: 1px solid rgba(255,255,255,.10);
+        background: rgba(0,0,0,.18);
+        border-radius: 12px;
+        overflow:hidden;
+      }
+      .seg button{
+        border:0;
+        background: transparent;
+        color: var(--muted);
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor:pointer;
+      }
+      .seg button[data-active="true"]{
+        background: rgba(106,167,255,.14);
+        color: var(--text);
+      }
+
+      .foot{
+        margin-top: 12px;
+        color: var(--muted2);
+        font-size: 12px;
+        display:flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        opacity: .95;
+      }
+
+      @media (max-width: 980px){
+        .main{ grid-template-columns: 1fr; }
+        .righttools{ min-width: 0; }
+        .brand{ min-width: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app"></div>
+
+    <div class="drawerbackdrop" id="drawerBackdrop" data-open="false"></div>
+    <div class="drawer" id="drawer" data-open="false" aria-hidden="true"></div>
+
+    <div class="toastwrap" id="toasts"></div>
+
+    <script>
+      (() => {
+        // ===========================
+        // PRD constants (verbatim)
+        // ===========================
+        const PRD = Object.freeze({
+          volumeThresholdUSD: 500,
+          staticRewardUSD: 10,
+          referrerDirectRate: 0.20,
+          referrerIndirectRate: 0.05,
+          refereeFeeDiscountRate: 0.10,
+          refereeStaticWindowDays: 30,
+          referrerCap: 100,
+          dynamicWindowMonths: 12,
+          distributionDayUTC: 5,
+          distributionHourUTC: 0,
+          firstDistributionUnlockDaysAfterValidation: 30,
+          claimExpiryDays: 365
+        });
+
+        // Deterministic "now" for consistent countdowns and numbers.
+        const NOW = new Date("2026-01-22T12:00:00.000Z");
+
+        const StateKeys = Object.freeze([
+          "locked_no_code",
+          "locked_code_entered",
+          "unlocked_referrer_no_referees",
+          "referrer_with_referees",
+          "referrer_near_cap",
+          "referrer_cap_reached",
+          "referee_qualified_static_eligible",
+          "referee_expired_static_dynamic_active",
+          "rewards_first_distribution_locked",
+          "rewards_claimable_available",
+          "enforcement_rewards_paused"
+        ]);
+
+        const StateLabels = Object.freeze({
+          locked_no_code: "Locked (No code entered)",
+          locked_code_entered: "Locked (Code entered, within window)",
+          unlocked_referrer_no_referees: "Unlocked Referrer (No referees yet)",
+          referrer_with_referees: "Referrer (With referees)",
+          referrer_near_cap: "Referrer (Near cap warning)",
+          referrer_cap_reached: "Referrer (Cap reached)",
+          referee_qualified_static_eligible: "Referee (Qualified, static eligible)",
+          referee_expired_static_dynamic_active: "Referee (Expired for static, dynamic active)",
+          rewards_first_distribution_locked: "Rewards (First distribution locked)",
+          rewards_claimable_available: "Rewards (Claimable available)",
+          enforcement_rewards_paused: "Enforcement (Rewards paused/withheld)"
+        });
+
+        // ===========================
+        // Store (single source of truth)
+        // ===========================
+        const store = {
+          ui: {
+            activeTab: "Overview",
+            stateKey: "locked_no_code",
+            refereesFilter: "all", // all | in_progress | qualified | expired | indirect
+            refereesSort: "newest", // newest | highest_earnings | closest_to_qualify | expiring_soon
+            leaderboardView: "weekly", // weekly | monthly
+            drawer: { type: null, id: null }, // {type:'referee'|'leader', id:string}
+            forYouCodeInput: "",
+            toasts: []
+          },
+          user: {
+            username: "princeb",
+            wallet: "0xe41...078D",
+            twitterLinked: true,
+            twitterBannedWithin30d: false,
+            tradingVolumeUSD: 220
+          },
+          referral: {
+            code: "PRED-7G2K",
+            linkBase: "https://pred.example/ref",
+            active: false,
+            usedCount: 0,
+            cap: PRD.referrerCap,
+            // When a referee validates this code (for timing rules). For referrer it matters for
+            // first-cycle unlock; for referee it defines discount window.
+            myCodeValidatedAt: null, // Date
+            // In referee context:
+            enteredCode: null,
+            enteredAt: null, // Date
+            appliedAtSignup: null, // boolean
+            validatedAt: null // Date (relationship created when validated)
+          },
+          referees: [],
+          rewards: {
+            // Accrued is running total (includes undistributed + unclaimed distributed)
+            // Claimable is derived from distributions (eligible + not expired + not claimed).
+            distributions: [], // [{id, periodStart, periodEnd, distributionAt, directUSD, indirectUSD, totalUSD, claimedAt|null}]
+            claimHistory: [], // [{id, at, amountUSD, currency, status, note}]
+            accruedUSD: 0
+          },
+          leaderboard: {
+            weekly: [],
+            monthly: [],
+            lastUpdatedAt: new Date("2026-01-22T11:58:00.000Z")
+          },
+          enforcement: {
+            pausedOrWithheld: false,
+            reason: "Rewards are paused pending review for suspected abusive behavior. Claims are disabled and you’re excluded from the leaderboard."
+          }
+        };
+
+        // ===========================
+        // Helpers
+        // ===========================
+        const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+        const pad2 = (n) => String(n).padStart(2, "0");
+
+        function fmtUSD(n, opts = {}) {
+          const abs = Math.abs(n);
+          const decimals = (opts.decimals ?? (abs >= 1000 ? 0 : abs >= 100 ? 1 : 2));
+          const sign = n < 0 ? "-" : "";
+          return sign + "$" + abs.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        }
+
+        function fmtPct(n) {
+          return (n * 100).toFixed(0) + "%";
+        }
+
+        function fmtDateShort(d) {
+          if (!d) return "—";
+          const dd = new Date(d);
+          return `${dd.getUTCFullYear()}-${pad2(dd.getUTCMonth()+1)}-${pad2(dd.getUTCDate())}`;
+        }
+
+        function fmtDateTimeUTC(d) {
+          if (!d) return "—";
+          const dd = new Date(d);
+          return `${dd.getUTCFullYear()}-${pad2(dd.getUTCMonth()+1)}-${pad2(dd.getUTCDate())} ${pad2(dd.getUTCHours())}:${pad2(dd.getUTCMinutes())} UTC`;
+        }
+
+        function msToHuman(ms) {
+          const s = Math.max(0, Math.floor(ms / 1000));
+          const days = Math.floor(s / 86400);
+          const hrs = Math.floor((s % 86400) / 3600);
+          const mins = Math.floor((s % 3600) / 60);
+          if (days >= 1) return `${days}d ${hrs}h`;
+          if (hrs >= 1) return `${hrs}h ${mins}m`;
+          return `${mins}m`;
+        }
+
+        function addDays(d, days) {
+          const x = new Date(d);
+          x.setUTCDate(x.getUTCDate() + days);
+          return x;
+        }
+
+        function addMonths(d, months) {
+          const x = new Date(d);
+          x.setUTCMonth(x.getUTCMonth() + months);
+          return x;
+        }
+
+        function startOfUTCDay(d) {
+          const x = new Date(d);
+          x.setUTCHours(0,0,0,0);
+          return x;
+        }
+
+        function nextDistributionAt(now = NOW) {
+          const d = new Date(now);
+          const year = d.getUTCFullYear();
+          const month = d.getUTCMonth();
+          const thisMonth = new Date(Date.UTC(year, month, PRD.distributionDayUTC, PRD.distributionHourUTC, 0, 0, 0));
+          if (d < thisMonth) return thisMonth;
+          return new Date(Date.UTC(year, month + 1, PRD.distributionDayUTC, PRD.distributionHourUTC, 0, 0, 0));
+        }
+
+        function lastDistributionAt(now = NOW) {
+          const next = nextDistributionAt(now);
+          const prev = new Date(next);
+          prev.setUTCMonth(prev.getUTCMonth() - 1);
+          return prev;
+        }
+
+        function distributionPeriodFor(distributionAt) {
+          const end = new Date(distributionAt);
+          const start = new Date(distributionAt);
+          start.setUTCMonth(start.getUTCMonth() - 1);
+          return { start, end };
+        }
+
+        function computeRewardWindowRemaining(validationAt) {
+          if (!validationAt) return { kind: "none", text: "—", msLeft: 0 };
+          const end = addMonths(validationAt, PRD.dynamicWindowMonths);
+          const msLeft = end.getTime() - NOW.getTime();
+          const daysLeft = Math.ceil(msLeft / 86400000);
+          if (daysLeft <= 0) return { kind: "ended", text: "Ended", msLeft };
+          // Switch to days when ≤ 2 months remain (PRD).
+          if (daysLeft <= 60) return { kind: "days", text: `${daysLeft}d left`, msLeft };
+          const monthsLeft = Math.ceil(daysLeft / 30);
+          return { kind: "months", text: `${monthsLeft}mo left`, msLeft };
+        }
+
+        function stableHash(str) {
+          // deterministic small hash for mock data derivations
+          let h = 2166136261;
+          for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          return (h >>> 0);
+        }
+
+        function makeReferee(i, opts = {}) {
+          const id = opts.id ?? `r${String(i).padStart(3,"0")}`;
+          const uname = opts.username ?? `trader_${String(i).padStart(2,"0")}`;
+          const type = opts.type ?? ((i % 4 === 0) ? "existing" : "new");
+          const base = stableHash(id);
+          const daysAgo = opts.daysAgo ?? (3 + (base % 120));
+          const validationAt = opts.validationAt ?? addDays(NOW, -daysAgo);
+          const windowEnd = addDays(validationAt, PRD.refereeStaticWindowDays);
+          const volume = opts.volumeUSD ?? Math.round(50 + (base % 900));
+          const feesPaid = opts.feesPaidUSD ?? Number((15 + (base % 800) / 10).toFixed(2)); // net fees collected by Pred
+          const progress = clamp(volume / PRD.volumeThresholdUSD, 0, 1);
+          const qualified = opts.qualified ?? (volume >= PRD.volumeThresholdUSD);
+          const daysToQualify = opts.daysToQualify ?? (2 + (base % 34)); // deterministic within/after 30d
+          const qualifiedAt = qualified ? (opts.qualifiedAt ?? addDays(validationAt, daysToQualify)) : null;
+          const within30d = NOW < windowEnd;
+          const missedStaticWindow = !within30d && !qualified;
+          const status = opts.status ?? (opts.indirect ? "indirect" : (qualified ? "qualified" : (within30d ? "in_progress" : "expired")));
+          const windowRemainingMs = windowEnd.getTime() - NOW.getTime();
+          const rewardWindow = computeRewardWindowRemaining(validationAt);
+
+          // Static reward applies only if new user & qualifies within 30d and twitter not banned.
+          const qualifiedWithinWindow = qualifiedAt ? (qualifiedAt <= windowEnd) : false;
+          const staticEligible = (type === "new") && qualified && qualifiedWithinWindow && !store.user.twitterBannedWithin30d;
+          const staticUSD = staticEligible ? PRD.staticRewardUSD : 0;
+          // Dynamic earnings for referrer: direct = 20% fees; indirect = 5% fees (if indirect).
+          const dynDirectUSD = status !== "indirect" ? Number((feesPaid * PRD.referrerDirectRate).toFixed(2)) : 0;
+          const dynIndirectUSD = status === "indirect" ? Number((feesPaid * PRD.referrerIndirectRate).toFixed(2)) : 0;
+
+          // Pending: if not qualified yet, static isn't earned; dynamic still accrues regardless (per PRD for forfeited static).
+          // In UI, we'll treat "pending" as "static pending until qualification" (for new users within window).
+          const staticPending = (type === "new") && !qualified && within30d && !store.user.twitterBannedWithin30d;
+
+          return {
+            id,
+            username: uname,
+            type, // new | existing
+            codeValidatedAt: validationAt,
+            // For display we treat validatedAt as referral relationship creation time.
+            qualifiedAt,
+            volumeUSD: volume,
+            progress,
+            status, // in_progress | qualified | expired | indirect
+            feesPaidUSD: feesPaid,
+            rewardWindow,
+            staticUSD,
+            staticPending,
+            dynDirectUSD,
+            dynIndirectUSD,
+            get totalDirectUSD() { return Number((this.staticUSD + this.dynDirectUSD).toFixed(2)); },
+            get totalUSD() { return Number((this.staticUSD + this.dynDirectUSD + this.dynIndirectUSD).toFixed(2)); },
+            get windowRemaining() {
+              if (qualified) return { kind: "qualified", text: "Qualified", msLeft: windowRemainingMs };
+              if (within30d) return { kind: "days", text: `${Math.ceil(windowRemainingMs/86400000)}d left`, msLeft: windowRemainingMs };
+              return { kind: "expired", text: "Expired", msLeft: windowRemainingMs };
+            },
+            notes: (missedStaticWindow || (qualified && !qualifiedWithinWindow))
+              ? "Static reward window expired. Dynamic rewards still apply."
+              : ""
+          };
+        }
+
+        function sum(arr, f) {
+          let s = 0;
+          for (const x of arr) s += f(x);
+          return Number(s.toFixed(2));
+        }
+
+        function toast(title, body) {
+          const id = `t_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+          store.ui.toasts.push({ id, title, body, at: Date.now() });
+          renderToasts();
+          setTimeout(() => {
+            store.ui.toasts = store.ui.toasts.filter(t => t.id !== id);
+            renderToasts();
+          }, 2600);
+        }
+
+        function openDrawer(type, id) {
+          store.ui.drawer = { type, id };
+          renderDrawer();
+        }
+        function closeDrawer() {
+          store.ui.drawer = { type: null, id: null };
+          renderDrawer();
+        }
+
+        function isQualifiedReferrer() {
+          return store.user.tradingVolumeUSD >= PRD.volumeThresholdUSD;
+        }
+
+        function referralCodeVisible() {
+          return isQualifiedReferrer();
+        }
+
+        function isCapReached() {
+          return store.referral.usedCount >= store.referral.cap;
+        }
+
+        function firstDistributionUnlockAt() {
+          // PRD: first distribution cycle unlocks 30 days after referral code is validated.
+          // For referrer context we base on the moment they first got a referee relationship validated.
+          // For referee-only states, base on their validatedAt.
+          const v = store.referral.myCodeValidatedAt || store.referral.validatedAt;
+          if (!v) return null;
+          return addDays(v, PRD.firstDistributionUnlockDaysAfterValidation);
+        }
+
+        function canClaimRewards() {
+          if (store.enforcement.pausedOrWithheld) return false;
+          const unlockAt = firstDistributionUnlockAt();
+          if (unlockAt && NOW < unlockAt) return false;
+          return getClaimableUSD() > 0;
+        }
+
+        function getClaimableUSD() {
+          const now = NOW.getTime();
+          const claimable = store.rewards.distributions
+            .filter(d => !d.claimedAt)
+            .filter(d => new Date(d.distributionAt).getTime() <= now)
+            .filter(d => (now - new Date(d.distributionAt).getTime()) <= PRD.claimExpiryDays * 86400000)
+            .reduce((acc, d) => acc + d.totalUSD, 0);
+          return Number(claimable.toFixed(2));
+        }
+
+        function getDistributedUnclaimedUSD() {
+          const now = NOW.getTime();
+          const amt = store.rewards.distributions
+            .filter(d => !d.claimedAt)
+            .filter(d => new Date(d.distributionAt).getTime() <= now)
+            .reduce((acc, d) => acc + d.totalUSD, 0);
+          return Number(amt.toFixed(2));
+        }
+
+        function getTotalEarnedLifetimeUSD() {
+          // Per leaderboard rules, earnings shown exclude pending/reversed/invalidated;
+          // in this prototype we treat all recorded distributions + accrued as earned.
+          return Number(store.rewards.accruedUSD.toFixed(2));
+        }
+
+        function hasCompletedDistributionCycle() {
+          // PRD: at least one completed reward distribution cycle.
+          // We consider any distribution event that occurred in the past (distributionAt <= NOW).
+          const now = NOW.getTime();
+          return store.rewards.distributions.some(d => new Date(d.distributionAt).getTime() <= now);
+        }
+
+        function hasAtLeastOneQualifiedReferee() {
+          return store.referees.some(r => r.status === "qualified");
+        }
+
+        function leaderboardEligible() {
+          if (store.enforcement.pausedOrWithheld) return false;
+          return isQualifiedReferrer() && hasAtLeastOneQualifiedReferee() && hasCompletedDistributionCycle();
+        }
+
+        function computeMilestones() {
+          // PRD milestone definitions.
+          const qualifiedTrader = isQualifiedReferrer();
+          const firstReferralLinked = store.referees.length >= 1;
+          const qualifiedRefs = store.referees.filter(r => r.status === "qualified").length;
+          const firstReferralQualified = qualifiedRefs >= 1;
+          const networkBuilder = qualifiedRefs >= 5;
+          const secondDegreeUnlocked = store.referees.some(r => r.status === "indirect");
+          const trustedConnector = qualifiedRefs >= 25;
+
+          const items = [
+            { key: "qualified_trader", name: "Qualified Trader", req: `Reach ${fmtUSD(PRD.volumeThresholdUSD)} trading volume to unlock referrals.`, done: qualifiedTrader },
+            { key: "first_linked", name: "First Referral Linked", req: "Link your first referee via your referral code.", done: firstReferralLinked },
+            { key: "first_qualified", name: "First Referral Qualified", req: `First referee reaches ${fmtUSD(PRD.volumeThresholdUSD)} trading volume.`, done: firstReferralQualified },
+            { key: "network_builder", name: "Network Builder", req: "Get 5 referees qualified.", done: networkBuilder },
+            { key: "second_degree", name: "Second-Degree Unlocked", req: "First indirect referral becomes active.", done: secondDegreeUnlocked },
+            { key: "trusted_connector", name: "Trusted Connector", req: "Get 25 referees qualified.", done: trustedConnector }
+          ];
+
+          // Status: completed / in_progress / locked (non-resettable).
+          let seenIncomplete = false;
+          return items.map((it) => {
+            let status = "locked";
+            if (!seenIncomplete && it.done) status = "completed";
+            else if (!seenIncomplete && !it.done) { status = "in_progress"; seenIncomplete = true; }
+            else status = "locked";
+            return { ...it, status };
+          });
+        }
+
+        function refereeFilters() {
+          return [
+            { key: "all", label: "All" },
+            { key: "in_progress", label: "In progress" },
+            { key: "qualified", label: "Qualified" },
+            { key: "expired", label: "Expired" },
+            { key: "indirect", label: "Indirect" }
+          ];
+        }
+
+        function refereeSorts() {
+          return [
+            { key: "newest", label: "Newest" },
+            { key: "highest_earnings", label: "Highest earnings" },
+            { key: "closest_to_qualify", label: "Closest to qualify" },
+            { key: "expiring_soon", label: "Expiring soon" }
+          ];
+        }
+
+        function getFilteredSortedReferees() {
+          let xs = store.referees.slice();
+          const f = store.ui.refereesFilter;
+          if (f !== "all") xs = xs.filter(r => r.status === f);
+
+          const s = store.ui.refereesSort;
+          if (s === "newest") xs.sort((a,b) => b.codeValidatedAt - a.codeValidatedAt);
+          if (s === "highest_earnings") xs.sort((a,b) => b.totalUSD - a.totalUSD);
+          if (s === "closest_to_qualify") xs.sort((a,b) => (1-b.progress) - (1-a.progress));
+          if (s === "expiring_soon") xs.sort((a,b) => (a.windowRemaining.msLeft) - (b.windowRemaining.msLeft));
+          return xs;
+        }
+
+        function setDefaultTabForState(stateKey) {
+          const map = {
+            locked_no_code: "Overview",
+            locked_code_entered: "For You",
+            unlocked_referrer_no_referees: "Overview",
+            referrer_with_referees: "Overview",
+            referrer_near_cap: "Referees",
+            referrer_cap_reached: "Referees",
+            referee_qualified_static_eligible: "For You",
+            referee_expired_static_dynamic_active: "For You",
+            rewards_first_distribution_locked: "Rewards",
+            rewards_claimable_available: "Rewards",
+            enforcement_rewards_paused: "Overview"
+          };
+          store.ui.activeTab = map[stateKey] || "Overview";
+        }
+
+        // ===========================
+        // State presets (canonical)
+        // ===========================
+        function seedLeaderboard() {
+          const mk = (rank, username, totalUSD, directUSD, indirectUSD) => ({
+            id: `lb_${username}`,
+            rank,
+            username,
+            totalUSD,
+            directUSD,
+            indirectUSD
+          });
+          // Deterministic top 20. Values reflect "net rewards actually earned" (PRD).
+          const weekly = [];
+          const monthly = [];
+          for (let i = 1; i <= 20; i++) {
+            weekly.push(mk(i, `alpha_${pad2(i)}`, Number((980 - i*22.3).toFixed(2)), Number((720 - i*16.2).toFixed(2)), Number((260 - i*6.1).toFixed(2))));
+            monthly.push(mk(i, `omega_${pad2(i)}`, Number((4820 - i*110.7).toFixed(2)), Number((3650 - i*83.4).toFixed(2)), Number((1170 - i*27.3).toFixed(2))));
+          }
+          store.leaderboard.weekly = weekly;
+          store.leaderboard.monthly = monthly;
+        }
+
+        function seedRewardsBaseline() {
+          store.rewards.distributions = [];
+          store.rewards.claimHistory = [];
+          store.rewards.accruedUSD = 0;
+        }
+
+        function seedReferees(n, mode = "mixed") {
+          const xs = [];
+          for (let i = 1; i <= n; i++) {
+            let status = undefined;
+            let indirect = false;
+            if (mode === "mixed") {
+              const r = i % 10;
+              if (r <= 4) status = "qualified";
+              else if (r <= 7) status = "in_progress";
+              else if (r === 8) status = "expired";
+              else { status = "indirect"; indirect = true; }
+            } else if (mode === "mostly_qualified") {
+              status = (i % 8 === 0) ? "in_progress" : "qualified";
+            }
+            // Force status flags.
+            const ref = makeReferee(i, {
+              id: `r${String(i).padStart(3,"0")}`,
+              username: `trader_${String(i).padStart(2,"0")}`,
+              indirect,
+              status
+            });
+            xs.push(ref);
+          }
+          store.referees = xs;
+          store.referral.usedCount = xs.length;
+        }
+
+        function computeAccruedFromReferees() {
+          // For prototype: accrued is sum of all direct+indirect earnings across referees
+          // (represents earned-to-date, independent of claim).
+          // Static included only where eligible; dynamic included for all in-window.
+          const acc = sum(store.referees, r => r.totalUSD);
+          store.rewards.accruedUSD = acc;
+        }
+
+        function seedDistributionsFromAccrued({ cycles = 2, claimFirst = true } = {}) {
+          // Create N past monthly distribution records ending at lastDistributionAt(now),
+          // splitting accrued across cycles deterministically.
+          store.rewards.distributions = [];
+          store.rewards.claimHistory = [];
+          const total = store.rewards.accruedUSD;
+          const per = Number((total / Math.max(1, cycles)).toFixed(2));
+          let remaining = total;
+          for (let i = cycles; i >= 1; i--) {
+            const distAt = new Date(lastDistributionAt(NOW));
+            distAt.setUTCMonth(distAt.getUTCMonth() - (i-1));
+            const { start, end } = distributionPeriodFor(distAt);
+            const direct = Number((per * 0.82).toFixed(2));
+            const indirect = Number((per - direct).toFixed(2));
+            const amt = (i === 1) ? Number(remaining.toFixed(2)) : per;
+            remaining = Number((remaining - amt).toFixed(2));
+            store.rewards.distributions.push({
+              id: `dist_${fmtDateShort(distAt)}`,
+              periodStart: start,
+              periodEnd: end,
+              distributionAt: distAt,
+              directUSD: Number((amt * 0.82).toFixed(2)),
+              indirectUSD: Number((amt * 0.18).toFixed(2)),
+              totalUSD: amt,
+              claimedAt: (claimFirst && i === 1) ? new Date(addDays(distAt, 2)) : null
+            });
+
+            if (claimFirst && i === 1) {
+              store.rewards.claimHistory.push({
+                id: `claim_${fmtDateShort(addDays(distAt, 2))}`,
+                at: new Date(addDays(distAt, 2)),
+                amountUSD: amt,
+                currency: "USDC",
+                status: "Completed",
+                note: "Referral rewards claim (deposit transaction)."
+              });
+            }
+          }
+        }
+
+        function applyStatePreset(stateKey) {
+          store.ui.stateKey = stateKey;
+          store.ui.refereesFilter = "all";
+          store.ui.refereesSort = "newest";
+          store.ui.leaderboardView = "weekly";
+          closeDrawer();
+          seedLeaderboard();
+          seedRewardsBaseline();
+          store.enforcement.pausedOrWithheld = false;
+          store.enforcement.reason = "Rewards are paused pending review for suspected abusive behavior. Claims are disabled and you’re excluded from the leaderboard.";
+
+          // Defaults (user, referrer state)
+          store.user.username = "princeb";
+          store.user.wallet = "0xe41...078D";
+          store.user.twitterLinked = true;
+          store.user.twitterBannedWithin30d = false;
+          store.user.tradingVolumeUSD = 220;
+
+          store.referral.code = "PRED-7G2K";
+          store.referral.linkBase = "https://pred.example/ref";
+          store.referral.active = false;
+          store.referral.usedCount = 0;
+          store.referral.cap = PRD.referrerCap;
+          store.referral.myCodeValidatedAt = null;
+          store.referral.enteredCode = null;
+          store.referral.enteredAt = null;
+          store.referral.appliedAtSignup = null;
+          store.referral.validatedAt = null;
+
+          store.referees = [];
+
+          // State-specific setup
+          if (stateKey === "locked_no_code") {
+            store.user.tradingVolumeUSD = 220;
+            store.referral.active = false;
+          }
+
+          if (stateKey === "locked_code_entered") {
+            store.user.tradingVolumeUSD = 140;
+            store.referral.enteredCode = "PRED-7G2K";
+            store.referral.enteredAt = addDays(NOW, -6);
+            store.referral.validatedAt = store.referral.enteredAt; // relationship created when validated
+            store.referral.appliedAtSignup = false;
+          }
+
+          if (stateKey === "unlocked_referrer_no_referees") {
+            store.user.tradingVolumeUSD = 680;
+            store.referral.active = true;
+            store.referral.usedCount = 0;
+          }
+
+          if (stateKey === "referrer_with_referees") {
+            store.user.tradingVolumeUSD = 1490;
+            store.referral.active = true;
+            seedReferees(12, "mixed");
+            // Assume first relationship validation occurred 46 days ago for claim eligibility logic.
+            store.referral.myCodeValidatedAt = addDays(NOW, -46);
+            computeAccruedFromReferees();
+            seedDistributionsFromAccrued({ cycles: 2, claimFirst: true });
+          }
+
+          if (stateKey === "referrer_near_cap") {
+            store.user.tradingVolumeUSD = 2200;
+            store.referral.active = true;
+            seedReferees(82, "mixed");
+            store.referral.myCodeValidatedAt = addDays(NOW, -75);
+            computeAccruedFromReferees();
+            seedDistributionsFromAccrued({ cycles: 3, claimFirst: true });
+          }
+
+          if (stateKey === "referrer_cap_reached") {
+            store.user.tradingVolumeUSD = 3400;
+            store.referral.active = false; // invalid for new joins
+            seedReferees(100, "mixed");
+            store.referral.myCodeValidatedAt = addDays(NOW, -120);
+            computeAccruedFromReferees();
+            seedDistributionsFromAccrued({ cycles: 4, claimFirst: true });
+          }
+
+          if (stateKey === "referee_qualified_static_eligible") {
+            // Referee: new user, applied at signup, qualified within 30d.
+            store.user.tradingVolumeUSD = 560;
+            store.referral.enteredCode = "PRED-7G2K";
+            store.referral.appliedAtSignup = true;
+            store.referral.enteredAt = addDays(NOW, -22);
+            store.referral.validatedAt = store.referral.enteredAt;
+            // On qualification, they become a referrer and get a code (PRD).
+            store.referral.active = true;
+            store.referral.usedCount = 0;
+          }
+
+          if (stateKey === "referee_expired_static_dynamic_active") {
+            // Referee: missed 30d window for static, dynamic still applies.
+            store.user.tradingVolumeUSD = 390; // not qualified within 30d (forfeits static)
+            store.referral.enteredCode = "PRED-7G2K";
+            store.referral.appliedAtSignup = false; // existing user entered later
+            store.referral.enteredAt = addDays(NOW, -45); // window expired
+            store.referral.validatedAt = store.referral.enteredAt;
+          }
+
+          if (stateKey === "rewards_first_distribution_locked") {
+            store.user.tradingVolumeUSD = 1550;
+            store.referral.active = true;
+            seedReferees(9, "mixed");
+            store.referral.myCodeValidatedAt = addDays(NOW, -18); // < 30d, locked
+            computeAccruedFromReferees();
+            // Even if there is a past distribution, claiming remains locked until unlockAt.
+            seedDistributionsFromAccrued({ cycles: 1, claimFirst: false });
+          }
+
+          if (stateKey === "rewards_claimable_available") {
+            store.user.tradingVolumeUSD = 1880;
+            store.referral.active = true;
+            seedReferees(14, "mixed");
+            store.referral.myCodeValidatedAt = addDays(NOW, -65); // > 30d
+            computeAccruedFromReferees();
+            seedDistributionsFromAccrued({ cycles: 2, claimFirst: false }); // claimable available
+          }
+
+          if (stateKey === "enforcement_rewards_paused") {
+            store.user.tradingVolumeUSD = 2010;
+            store.referral.active = true;
+            seedReferees(18, "mixed");
+            store.referral.myCodeValidatedAt = addDays(NOW, -88);
+            computeAccruedFromReferees();
+            seedDistributionsFromAccrued({ cycles: 2, claimFirst: false });
+            store.enforcement.pausedOrWithheld = true;
+            store.enforcement.reason = "Rewards are paused/withheld due to suspected abuse (e.g., Sybil or wash trading). Claims are disabled and you are excluded from leaderboards until review completes.";
+          }
+
+          // Derived recompute
+          if (store.referees.length && store.rewards.accruedUSD === 0) computeAccruedFromReferees();
+          if (!store.referees.length) store.rewards.accruedUSD = 0;
+
+          // Cap behavior per PRD: beyond cap no rewards accrue, code invalid for new joins.
+          if (isCapReached()) store.referral.active = false;
+
+          setDefaultTabForState(stateKey);
+          render();
+        }
+
+        // ===========================
+        // Rendering
+        // ===========================
+        const Tabs = ["Overview", "Referees", "Rewards", "Leaderboard", "For You"];
+
+        function render() {
+          const app = document.getElementById("app");
+          const stateKey = store.ui.stateKey;
+          const tab = store.ui.activeTab;
+
+          const enforcementBanner = store.enforcement.pausedOrWithheld
+            ? `<div class="banner" role="alert">
+                <div class="msg"><b>Rewards paused/withheld.</b> ${escapeHtml(store.enforcement.reason)}</div>
+                <button class="btn danger" data-action="dismiss_enforcement">Acknowledge</button>
+              </div>`
+            : "";
+
+          app.innerHTML = `
+            <div class="topbar">
+              <div class="brand">
+                <div class="logo" aria-hidden="true"></div>
+                <div>
+                  <h1>Pred — Referrals</h1>
+                  <div class="sub">Single-page prototype • ${fmtDateTimeUTC(NOW)}</div>
+                </div>
+              </div>
+              <div class="tabs" role="tablist" aria-label="Referrals tabs">
+                ${Tabs.map(t => `
+                  <button class="tab" role="tab"
+                    data-action="tab"
+                    data-tab="${t}"
+                    data-active="${t === tab}">
+                    ${t}
+                  </button>
+                `).join("")}
+              </div>
+              <div class="righttools">
+                <div class="chip" title="Deterministic prototype time">
+                  <span class="k">Now</span>
+                  <span>${fmtDateShort(NOW)}</span>
+                </div>
+                <div class="selectwrap">
+                  <select class="select" data-action="state" aria-label="State switcher">
+                    ${StateKeys.map(k => `<option value="${k}" ${k===stateKey?"selected":""}>State: ${escapeHtml(StateLabels[k])}</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            ${enforcementBanner}
+
+            ${renderBody(tab)}
+
+            <div class="foot">
+              <div>Rules: ${fmtUSD(PRD.volumeThresholdUSD)} qualification • ${fmtUSD(PRD.staticRewardUSD)} static (new users only) • Referrer ${fmtPct(PRD.referrerDirectRate)} direct / ${fmtPct(PRD.referrerIndirectRate)} indirect • Referee ${fmtPct(PRD.refereeFeeDiscountRate)} fee discount • Distribute monthly on 5th 00:00 UTC</div>
+              <div>Cap: ${PRD.referrerCap} referees • Dynamic window: ${PRD.dynamicWindowMonths} months from validation • Static window: ${PRD.refereeStaticWindowDays} days</div>
+            </div>
+          `;
+
+          renderDrawer();
+          renderToasts();
+        }
+
+        function renderBody(activeTab) {
+          return `
+            <div class="main">
+              <div class="card">
+                ${renderTab(activeTab)}
+              </div>
+              <div class="card">
+                <div class="hd">
+                  <div>
+                    <div class="title">Milestones</div>
+                    <div class="desc">Embedded 6-step rail (informational). Non-resettable progression.</div>
+                  </div>
+                  <span class="pill blue">Embedded</span>
+                </div>
+                <div class="bd">
+                  ${renderMilestones()}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderTab(tab) {
+          if (tab === "Overview") return renderOverview();
+          if (tab === "Referees") return renderReferees();
+          if (tab === "Rewards") return renderRewards();
+          if (tab === "Leaderboard") return renderLeaderboard();
+          if (tab === "For You") return renderForYou();
+          return `<div class="hd"><div class="title">${escapeHtml(tab)}</div></div><div class="bd">TBA</div>`;
+        }
+
+        function renderOverview() {
+          const qualified = isQualifiedReferrer();
+          const pct = clamp(store.user.tradingVolumeUSD / PRD.volumeThresholdUSD, 0, 1);
+          const remaining = Math.max(0, PRD.volumeThresholdUSD - store.user.tradingVolumeUSD);
+          const cap = store.referral.cap;
+          const used = store.referral.usedCount;
+          const nearCap = used >= 80 && used < cap;
+          const capReached = used >= cap;
+          const showCode = qualified;
+          const code = store.referral.code;
+          const link = `${store.referral.linkBase}/${encodeURIComponent(code)}?earnings=${encodeURIComponent(getTotalEarnedLifetimeUSD().toFixed(2))}`;
+          const totalEarned = getTotalEarnedLifetimeUSD();
+          const claimable = getClaimableUSD();
+          const unclaimedDistributed = getDistributedUnclaimedUSD();
+          const nextDist = nextDistributionAt(NOW);
+          const unlockAt = firstDistributionUnlockAt();
+          const firstLocked = unlockAt && NOW < unlockAt;
+
+          const lockedCard = `
+            <div class="hd">
+              <div>
+                <div class="title">Referrals are locked</div>
+                <div class="desc">Pred ties rewards to verified trading activity. Unlock your referral code after reaching ${fmtUSD(PRD.volumeThresholdUSD)} in trading volume.</div>
+              </div>
+              <span class="pill amber">Pre-qualification</span>
+            </div>
+            <div class="bd">
+              <div class="grid2">
+                <div class="stat">
+                  <div class="label">Trading volume</div>
+                  <div class="value">${fmtUSD(store.user.tradingVolumeUSD, {decimals:0})}</div>
+                  <div class="sub">${fmtUSD(remaining, {decimals:0})} remaining to unlock</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Qualification</div>
+                  <div class="value">${Math.floor(pct*100)}%</div>
+                  <div class="sub">Requirement: ${fmtUSD(PRD.volumeThresholdUSD, {decimals:0})}</div>
+                </div>
+              </div>
+              <div style="margin-top:12px">
+                <div class="progress" aria-label="Qualification progress">
+                  <div style="width:${Math.floor(pct*100)}%"></div>
+                </div>
+                <div class="split" style="margin-top:12px">
+                  <button class="btn primary" data-action="cta_trade">Trade to unlock referrals</button>
+                  <button class="btn" data-action="cta_why">Why referrals require activity</button>
+                </div>
+                <div class="hint">No referral code or sharing options are shown until you qualify (PRD).</div>
+              </div>
+            </div>
+          `;
+
+          const unlockedCard = `
+            <div class="hd">
+              <div>
+                <div class="title">Your referral code</div>
+                <div class="desc">Rewards start only after a referee validates your code. Static rewards apply only to new users; dynamic rewards accrue from fees collected.</div>
+              </div>
+              ${capReached ? `<span class="pill red">Cap reached</span>` : nearCap ? `<span class="pill amber">Near cap</span>` : `<span class="pill green">Active</span>`}
+            </div>
+            <div class="bd">
+              ${nearCap ? `<div class="banner" style="border-color: rgba(242,201,76,.22); background: linear-gradient(180deg, rgba(242,201,76,.10), rgba(242,201,76,.06));">
+                <div class="msg"><b>Near cap.</b> You’ve used ${used}/${cap}. At ${cap}, your code becomes invalid for new referees, but you keep earning from existing referees (PRD).</div>
+                <button class="btn" data-action="goto_referees">View referees</button>
+              </div>` : ""}
+              ${capReached ? `<div class="banner">
+                <div class="msg"><b>Cap reached.</b> You’ve linked ${used}/${cap}. Your code is disabled for new joins. Earnings continue from existing direct/indirect referrals subject to timers.</div>
+                <button class="btn" data-action="goto_referees">View referees</button>
+              </div>` : ""}
+
+              <div class="grid2" style="margin-top:12px">
+                <div class="stat">
+                  <div class="label">Referral code</div>
+                  <div class="value" style="font-size:16px; font-family: var(--mono); font-weight:900;">${escapeHtml(code)}</div>
+                  <div class="sub">${used} / ${cap} referees used</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Share link</div>
+                  <div class="value" style="font-size:12px; font-family: var(--mono); font-weight:800; line-height:1.35; word-break: break-all;">${escapeHtml(link)}</div>
+                  <div class="sub">Includes lifetime earnings (PRD analytics).</div>
+                </div>
+              </div>
+
+              <div class="split" style="margin-top:12px">
+                <button class="btn primary" data-action="copy_code">Copy code</button>
+                <button class="btn" data-action="copy_link">Copy link</button>
+                <button class="btn" data-action="share_stats">Copy “shareable stats” link</button>
+              </div>
+
+              <div class="grid3" style="margin-top:12px">
+                <div class="stat">
+                  <div class="label">Total earned (lifetime)</div>
+                  <div class="value">${fmtUSD(totalEarned)}</div>
+                  <div class="sub">Direct + indirect</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Claimable</div>
+                  <div class="value">${fmtUSD(claimable)}</div>
+                  <div class="sub">${store.enforcement.pausedOrWithheld ? "Paused/withheld" : (firstLocked ? "Locked (first cycle)" : "Ready to claim")}</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Next distribution</div>
+                  <div class="value" style="font-size:14px">${fmtDateTimeUTC(nextDist)}</div>
+                  <div class="sub">Monthly on 5th, 00:00 UTC</div>
+                </div>
+              </div>
+
+              <div class="hint" style="margin-top:10px">
+                <div><b>Static vs dynamic (PRD):</b></div>
+                <div class="muted">- New referee signup: ${fmtUSD(PRD.staticRewardUSD)} cash (once they qualify) • Existing user attached: no static.</div>
+                <div class="muted">- Dynamic: earn ${fmtPct(PRD.referrerDirectRate)} of direct referee fees and ${fmtPct(PRD.referrerIndirectRate)} of second-degree fees for ${PRD.dynamicWindowMonths} months from code validation.</div>
+                <div class="muted">- Referees get a ${fmtPct(PRD.refereeFeeDiscountRate)} fee discount for ${PRD.dynamicWindowMonths} months from validation.</div>
+              </div>
+
+              ${unclaimedDistributed > 0 ? `<div class="hint" style="margin-top:10px">Unclaimed distributed rewards roll over and remain claimable for up to 1 year (PRD).</div>` : ""}
+              ${firstLocked ? `<div class="hint" style="margin-top:10px"><span class="pill amber">First cycle locked</span> Unlocks ${fmtDateTimeUTC(unlockAt)} (${msToHuman(unlockAt - NOW)}).</div>` : ""}
+            </div>
+          `;
+
+          // PRD: show locked when not qualified; otherwise show unlocked card even if no referees (with milestone rail steps 1–2).
+          const primary = qualified ? unlockedCard : lockedCard;
+
+          // Analytics block (PRD “Referral Analytics”).
+          const inProgress = store.referees.filter(r => r.status === "in_progress").length;
+          const totalRefs = store.referees.length;
+          const qualifiedRefs = store.referees.filter(r => r.status === "qualified").length;
+          const qualifiedWithin30Pct = (totalRefs === 0) ? 0 : Math.round((qualifiedRefs / totalRefs) * 100);
+          const earnedThisMonth = sum(store.rewards.distributions.filter(d => {
+            const { start, end } = distributionPeriodFor(nextDistributionAt(NOW));
+            // "This month" as current distribution window: lastDist..nextDist
+            const windowStart = lastDistributionAt(NOW);
+            const windowEnd = nextDistributionAt(NOW);
+            return d.distributionAt >= windowStart && d.distributionAt < windowEnd;
+          }), d => d.totalUSD);
+          const indirectEarnings = sum(store.referees, r => r.dynIndirectUSD);
+
+          const analytics = `
+            <div class="hd">
+              <div>
+                <div class="title">Referral analytics</div>
+                <div class="desc">Visible to all users (PRD). Shows funnel + earnings + quality signals.</div>
+              </div>
+              <span class="pill">Metrics</span>
+            </div>
+            <div class="bd">
+              <div class="grid3">
+                <div class="stat">
+                  <div class="label">Referees</div>
+                  <div class="value">${totalRefs}</div>
+                  <div class="sub">${inProgress} in progress</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Qualified within 30d</div>
+                  <div class="value">${qualifiedWithin30Pct}%</div>
+                  <div class="sub">${qualifiedRefs} qualified</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Earned this month</div>
+                  <div class="value">${fmtUSD(earnedThisMonth)}</div>
+                  <div class="sub">Estimate from distributions</div>
+                </div>
+              </div>
+              <div class="grid3" style="margin-top:10px">
+                <div class="stat">
+                  <div class="label">Total earned (lifetime)</div>
+                  <div class="value">${fmtUSD(getTotalEarnedLifetimeUSD())}</div>
+                  <div class="sub">All-time</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Indirect contribution</div>
+                  <div class="value">${fmtUSD(indirectEarnings)}</div>
+                  <div class="sub">Second-degree earnings</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Shareable link</div>
+                  <div class="value" style="font-size:12px; font-family: var(--mono)">${fmtUSD(getTotalEarnedLifetimeUSD(), {decimals:2})}</div>
+                  <div class="sub">Included in share link</div>
+                </div>
+              </div>
+              <div class="hint" style="margin-top:10px">
+                Quality metrics (PRD): trading volume per referee and fees generated per referee are visible in the Referees table/drawer.
+              </div>
+            </div>
+          `;
+
+          return `${primary}${analytics}`;
+        }
+
+        function renderMilestones() {
+          const ms = computeMilestones();
+          return `
+            <div class="rail">
+              ${ms.map(m => `
+                <div class="milestone" data-status="${m.status}">
+                  <div class="dot" aria-hidden="true"></div>
+                  <div>
+                    <div class="name">${escapeHtml(m.name)}</div>
+                    <div class="req">${escapeHtml(m.req)}</div>
+                  </div>
+                  <div class="tag">
+                    ${m.status === "completed" ? `<span class="pill green">Completed</span>` : m.status === "in_progress" ? `<span class="pill blue">In progress</span>` : `<span class="pill">Locked</span>`}
+                  </div>
+                </div>
+              `).join("")}
+              <div class="hint">Milestones guide next actions; they don’t override reward rules, caps, or timers (PRD).</div>
+            </div>
+          `;
+        }
+
+        function renderReferees() {
+          const qualified = isQualifiedReferrer();
+          const cap = store.referral.cap;
+          const used = store.referral.usedCount;
+          const list = getFilteredSortedReferees();
+          const showEmpty = qualified && used === 0;
+          const showLocked = !qualified;
+
+          const controls = `
+            <div class="hd">
+              <div>
+                <div class="title">Referees</div>
+                <div class="desc">Track referee status (in progress / qualified / expired / indirect), volume progress, earnings, and timers (PRD).</div>
+              </div>
+              <div class="subtools">
+                <div class="selectwrap">
+                  <select class="select" data-action="ref_filter" aria-label="Filter referees">
+                    ${refereeFilters().map(x => `<option value="${x.key}" ${x.key===store.ui.refereesFilter?"selected":""}>Filter: ${x.label}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="selectwrap">
+                  <select class="select" data-action="ref_sort" aria-label="Sort referees">
+                    ${refereeSorts().map(x => `<option value="${x.key}" ${x.key===store.ui.refereesSort?"selected":""}>Sort: ${x.label}</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+            </div>
+          `;
+
+          if (showLocked) {
+            return controls + `
+              <div class="bd">
+                <div class="hint">You’ll see your referees here after you qualify and your referral code is used.</div>
+                <div style="margin-top:10px">
+                  <button class="btn primary" data-action="goto_overview">Go to Overview</button>
+                </div>
+              </div>
+            `;
+          }
+
+          if (showEmpty) {
+            return controls + `
+              <div class="bd">
+                <div class="stat">
+                  <div class="label">Capacity</div>
+                  <div class="value">${used} / ${cap}</div>
+                  <div class="sub">Your code is ready. Share it to link your first referee.</div>
+                </div>
+                <div class="split" style="margin-top:12px">
+                  <button class="btn primary" data-action="copy_code">Copy code</button>
+                  <button class="btn" data-action="copy_link">Copy link</button>
+                </div>
+                <div class="hint">Once a referee validates your code, you’ll start tracking their qualification progress and fee-based earnings here (PRD).</div>
+              </div>
+            `;
+          }
+
+          const earned = getTotalEarnedLifetimeUSD();
+          const pendingStatic = sum(store.referees.filter(r => r.staticPending), r => PRD.staticRewardUSD);
+          const claimable = getClaimableUSD();
+
+          return controls + `
+            <div class="bd">
+              <div class="grid3">
+                <div class="stat">
+                  <div class="label">Total earned</div>
+                  <div class="value">${fmtUSD(earned)}</div>
+                  <div class="sub">Lifetime</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Pending (static)</div>
+                  <div class="value">${fmtUSD(pendingStatic)}</div>
+                  <div class="sub">New users within 30d window</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Claimable</div>
+                  <div class="value">${fmtUSD(claimable)}</div>
+                  <div class="sub">${canClaimRewards() ? "Claim enabled" : "Not available"}</div>
+                </div>
+              </div>
+
+              <div style="margin-top:12px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden;">
+                <table class="table" aria-label="Referees table">
+                  <thead>
+                    <tr>
+                      <th>Referee</th>
+                      <th>Type</th>
+                      <th>Status</th>
+                      <th class="num">Volume</th>
+                      <th class="num">Progress</th>
+                      <th class="num">Reward window</th>
+                      <th class="num">Earnings</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${list.map(r => `
+                      <tr data-clickable="true" data-action="open_referee" data-id="${r.id}">
+                        <td>
+                          <div style="font-weight:800">${escapeHtml(r.username)}</div>
+                          <div class="muted2" style="font-size:11.5px">Validated ${fmtDateShort(r.codeValidatedAt)}</div>
+                        </td>
+                        <td>${r.type === "new" ? `<span class="pill blue">New</span>` : `<span class="pill">Existing</span>`}</td>
+                        <td>${renderStatusPill(r)}</td>
+                        <td class="num">${fmtUSD(r.volumeUSD, {decimals:0})}</td>
+                        <td class="num">${Math.floor(r.progress*100)}%</td>
+                        <td class="num">${escapeHtml(r.rewardWindow.text)}</td>
+                        <td class="num" title="Direct (incl static): ${fmtUSD(r.totalDirectUSD)} • Indirect: ${fmtUSD(r.dynIndirectUSD)}">${fmtUSD(r.totalUSD)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="hint" style="margin-top:10px">
+                Tip: click a row to open the details panel (timers, breakdowns, attribution).
+              </div>
+            </div>
+          `;
+        }
+
+        function renderStatusPill(r) {
+          if (r.status === "qualified") return `<span class="pill green">Qualified</span>`;
+          if (r.status === "in_progress") return `<span class="pill blue">In progress</span>`;
+          if (r.status === "expired") return `<span class="pill red">Expired</span>`;
+          if (r.status === "indirect") return `<span class="pill amber">Indirect</span>`;
+          return `<span class="pill">—</span>`;
+        }
+
+        function renderRewards() {
+          const qualified = isQualifiedReferrer();
+          const accrued = store.rewards.accruedUSD;
+          const claimable = getClaimableUSD();
+          const nextDist = nextDistributionAt(NOW);
+          const unlockAt = firstDistributionUnlockAt();
+          const firstLocked = unlockAt && NOW < unlockAt;
+
+          const header = `
+            <div class="hd">
+              <div>
+                <div class="title">Rewards & Claim Cash</div>
+                <div class="desc">Rewards distribute monthly on the 5th at 00:00 UTC. Once distributed, you claim via frontend. Unclaimed rewards roll over and remain claimable for up to 1 year (PRD).</div>
+              </div>
+              <span class="pill">${store.enforcement.pausedOrWithheld ? "Paused" : "Active"}</span>
+            </div>
+          `;
+
+          if (!qualified && !store.referral.validatedAt) {
+            return header + `
+              <div class="bd">
+                <div class="hint">Rewards appear after you have referral earnings (referrer) or fee savings (referee). Use the State switcher to preview all reward states.</div>
+              </div>
+            `;
+          }
+
+          const claimDisabledReason = store.enforcement.pausedOrWithheld
+            ? "Rewards are paused/withheld."
+            : (firstLocked ? `First distribution unlocks ${fmtDateTimeUTC(unlockAt)} (${msToHuman(unlockAt - NOW)}).` : (claimable <= 0 ? "No claimable rewards yet." : ""));
+
+          const distributions = store.rewards.distributions.slice().sort((a,b) => b.distributionAt - a.distributionAt);
+          const claims = store.rewards.claimHistory.slice().sort((a,b) => b.at - a.at);
+
+          return header + `
+            <div class="bd">
+              <div class="grid3">
+                <div class="stat">
+                  <div class="label">Accrued</div>
+                  <div class="value">${fmtUSD(accrued)}</div>
+                  <div class="sub">Includes undistributed + unclaimed</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Claimable</div>
+                  <div class="value">${fmtUSD(claimable)}</div>
+                  <div class="sub">${canClaimRewards() ? "Ready" : (claimDisabledReason || "Locked")}</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Next distribution</div>
+                  <div class="value" style="font-size:14px">${fmtDateTimeUTC(nextDist)}</div>
+                  <div class="sub">Monthly schedule</div>
+                </div>
+              </div>
+
+              ${firstLocked ? `
+                <div class="banner" style="margin-top:12px; border-color: rgba(242,201,76,.22); background: linear-gradient(180deg, rgba(242,201,76,.10), rgba(242,201,76,.06));">
+                  <div class="msg"><b>First cycle locked.</b> Your first distribution cycle unlocks 30 days after code validation (PRD). Unlocks ${fmtDateTimeUTC(unlockAt)}.</div>
+                  <button class="btn" data-action="goto_overview">See validation</button>
+                </div>
+              ` : ""}
+
+              <div class="split" style="margin-top:12px">
+                <button class="btn primary" data-action="claim" ${canClaimRewards() ? "" : "disabled"}>Claim rewards</button>
+                <button class="btn" data-action="simulate_distribution">Simulate next distribution</button>
+              </div>
+              ${!canClaimRewards() && claimDisabledReason ? `<div class="hint">${escapeHtml(claimDisabledReason)}</div>` : ""}
+
+              <div style="margin-top:12px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden;">
+                <table class="table" aria-label="Rewards history">
+                  <thead>
+                    <tr>
+                      <th>Distribution period</th>
+                      <th>Distributed at</th>
+                      <th class="num">Direct</th>
+                      <th class="num">Indirect</th>
+                      <th class="num">Total</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${distributions.length ? distributions.map(d => {
+                      const status = d.claimedAt ? `<span class="pill green">Claimed</span>` : `<span class="pill amber">Unclaimed</span>`;
+                      const period = `${fmtDateShort(d.periodStart)} → ${fmtDateShort(addDays(d.periodEnd, -1))}`;
+                      const expired = (NOW - d.distributionAt) > PRD.claimExpiryDays * 86400000;
+                      return `
+                        <tr data-clickable="true" data-action="open_distribution" data-id="${escapeHtml(d.id)}">
+                          <td style="font-weight:800">${escapeHtml(period)}</td>
+                          <td class="muted2">${fmtDateTimeUTC(d.distributionAt)}</td>
+                          <td class="num" title="Direct includes static (new users) + 20% fee share">${fmtUSD(d.directUSD)}</td>
+                          <td class="num" title="Indirect is 5% fee share from second-degree">${fmtUSD(d.indirectUSD)}</td>
+                          <td class="num" style="font-weight:850">${fmtUSD(d.totalUSD)}</td>
+                          <td>${expired ? `<span class="pill red">Expired</span>` : status}</td>
+                        </tr>
+                      `;
+                    }).join("") : `
+                      <tr>
+                        <td colspan="6" class="muted">No distributions yet. Rewards distribute monthly on the 5th 00:00 UTC.</td>
+                      </tr>
+                    `}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="margin-top:12px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden;">
+                <table class="table" aria-label="Claim history (deposit transactions)">
+                  <thead>
+                    <tr>
+                      <th colspan="5">Claim history (deposits)</th>
+                    </tr>
+                    <tr>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th class="num">Amount</th>
+                      <th>Status</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${claims.length ? claims.map(c => `
+                      <tr>
+                        <td class="muted2">${fmtDateTimeUTC(c.at)}</td>
+                        <td><span class="pill blue">Deposit</span></td>
+                        <td class="num" style="font-weight:850">${fmtUSD(c.amountUSD)} <span class="muted2">(${escapeHtml(c.currency)})</span></td>
+                        <td><span class="pill green">${escapeHtml(c.status)}</span></td>
+                        <td class="muted">${escapeHtml(c.note)}</td>
+                      </tr>
+                    `).join("") : `
+                      <tr>
+                        <td colspan="5" class="muted">No claims yet.</td>
+                      </tr>
+                    `}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="hint" style="margin-top:10px">
+                Claims are treated like deposit transactions and appear in history (PRD). Unclaimed rewards roll over with future distributions.
+              </div>
+            </div>
+          `;
+        }
+
+        function renderLeaderboard() {
+          const view = store.ui.leaderboardView;
+          let list = (view === "weekly" ? store.leaderboard.weekly : store.leaderboard.monthly).slice();
+          const lastUpdated = store.leaderboard.lastUpdatedAt;
+
+          // Exclude me when enforcement is on (PRD).
+          const meExcluded = store.enforcement.pausedOrWithheld;
+          const meEligible = leaderboardEligible();
+          const myEarnings = getTotalEarnedLifetimeUSD();
+          const myDirect = sum(store.referees, r => r.totalDirectUSD);
+          const myIndirect = sum(store.referees, r => r.dynIndirectUSD);
+
+          // Re-rank including "me" if eligible (PRD: if user is in top 20, they should appear there).
+          let myRank = 34;
+          if (meEligible && !meExcluded) {
+            const meEntry = {
+              id: "me",
+              username: store.user.username,
+              totalUSD: myEarnings,
+              directUSD: myDirect,
+              indirectUSD: myIndirect
+            };
+            const combined = list.map(x => ({ ...x })).concat([meEntry]);
+            combined.sort((a,b) => b.totalUSD - a.totalUSD);
+            myRank = combined.findIndex(x => x.id === "me") + 1;
+            const top20 = combined.slice(0, 20).map((x, idx) => ({ ...x, rank: idx + 1 }));
+            list = top20;
+          } else if (meEligible) {
+            const totals = list.map(x => x.totalUSD).concat([myEarnings]).sort((a,b)=>b-a);
+            myRank = totals.indexOf(myEarnings) + 1;
+          }
+
+          const myInTop20 = meEligible && !meExcluded && myRank <= 20;
+
+          const header = `
+            <div class="hd">
+              <div>
+                <div class="title">Referral leaderboard</div>
+                <div class="desc">Ranked by total referral earnings (direct + indirect), irrespective of claim/distribution. Eligible: qualified referrer + ≥1 qualified referee + ≥1 completed distribution cycle (PRD).</div>
+              </div>
+              <div class="subtools">
+                <div class="seg" role="tablist" aria-label="Leaderboard view">
+                  <button data-action="lb_view" data-view="weekly" data-active="${view==="weekly"}">Weekly</button>
+                  <button data-action="lb_view" data-view="monthly" data-active="${view==="monthly"}">Monthly</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const eligibilityNote = meExcluded
+            ? `<div class="banner"><div class="msg"><b>Excluded.</b> Rewards are paused/withheld, so you are excluded from the leaderboard (PRD).</div><button class="btn" data-action="goto_overview">View status</button></div>`
+            : (!meEligible ? `<div class="banner" style="border-color: rgba(242,201,76,.22); background: linear-gradient(180deg, rgba(242,201,76,.10), rgba(242,201,76,.06));">
+                <div class="msg"><b>Not eligible yet.</b> To rank, you need: (1) be qualified (≥${fmtUSD(PRD.volumeThresholdUSD, {decimals:0})}), (2) have ≥1 qualified referee, and (3) complete ≥1 distribution cycle (PRD).</div>
+                <button class="btn" data-action="goto_referees">Check referees</button>
+              </div>` : "");
+
+          const timeWindow = view === "weekly" ? "Last 7 days" : "Last 30 days";
+
+          return header + `
+            <div class="bd">
+              ${eligibilityNote}
+              <div class="row" style="margin-top:${eligibilityNote ? "12px" : "0"}">
+                <div class="muted">Time window: <span class="code">${timeWindow}</span></div>
+                <div class="muted">Last updated: <span class="code">${fmtDateTimeUTC(lastUpdated)}</span></div>
+              </div>
+
+              <div style="margin-top:12px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden;">
+                <table class="table" aria-label="Leaderboard table">
+                  <thead>
+                    <tr>
+                      <th class="num">Rank</th>
+                      <th>User</th>
+                      <th class="num">Total earnings</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${list.map(x => `
+                      <tr data-clickable="true" data-action="open_leader" data-id="${escapeHtml(x.id)}"
+                          title="Direct: ${fmtUSD(x.directUSD)} • Indirect: ${fmtUSD(x.indirectUSD)}">
+                        <td class="num" style="font-weight:900">${x.rank}</td>
+                        <td>
+                          <div style="font-weight:800">${escapeHtml(x.username)}</div>
+                          <div class="muted2" style="font-size:11.5px">Hover for direct/indirect split</div>
+                        </td>
+                        <td class="num" style="font-weight:850">${fmtUSD(x.totalUSD)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+
+              ${(!meExcluded && !myInTop20) ? `
+                <div style="margin-top:10px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; overflow:hidden;">
+                  <table class="table" aria-label="My rank">
+                    <thead>
+                      <tr><th colspan="3">My rank</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr data-clickable="true" data-action="open_me_rank" title="Direct: ${fmtUSD(myDirect)} • Indirect: ${fmtUSD(myIndirect)}">
+                        <td class="num" style="font-weight:900">${meEligible ? myRank : "—"}</td>
+                        <td style="font-weight:800">${escapeHtml(store.user.username)}</td>
+                        <td class="num" style="font-weight:850">${meEligible ? fmtUSD(myEarnings) : "—"}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              ` : ""}
+
+              <div class="hint" style="margin-top:10px">Click a row to open the in-prototype profile drawer (substitute for public profile navigation).</div>
+            </div>
+          `;
+        }
+
+        function renderForYou() {
+          const hasCode = !!store.referral.enteredCode;
+          const enteredAt = store.referral.enteredAt;
+          const appliedAtSignup = store.referral.appliedAtSignup;
+          const validatedAt = store.referral.validatedAt;
+
+          const header = `
+            <div class="hd">
+              <div>
+                <div class="title">For You (Referee)</div>
+                <div class="desc">Enter a referral code to unlock benefits. See which rewards apply and which are forfeited if the code is entered late (PRD).</div>
+              </div>
+              <span class="pill">${hasCode ? "Code linked" : "No code"}</span>
+            </div>
+          `;
+
+          // Qualification tracker for referees: $500 within 30 days from signup (new) or from code entry (existing).
+          const windowStart = enteredAt || NOW;
+          const windowEnd = addDays(windowStart, PRD.refereeStaticWindowDays);
+          const withinWindow = hasCode ? (NOW < windowEnd) : false;
+          const qualified = store.user.tradingVolumeUSD >= PRD.volumeThresholdUSD;
+          const progress = clamp(store.user.tradingVolumeUSD / PRD.volumeThresholdUSD, 0, 1);
+          const daysLeft = Math.ceil((windowEnd - NOW) / 86400000);
+          const missedStatic = hasCode && !withinWindow && !qualified;
+
+          const staticEligible = hasCode && appliedAtSignup === true && qualified && withinWindow && !store.user.twitterBannedWithin30d;
+          const staticForfeited = hasCode && (appliedAtSignup === false || missedStatic || store.user.twitterBannedWithin30d);
+
+          // Fee savings metric (PRD: total fees saved due to 10% discount).
+          const assumedFeesPaid = Number((Math.max(0, store.user.tradingVolumeUSD) * 0.0016).toFixed(2)); // deterministic proxy
+          const feesSaved = Number((assumedFeesPaid * PRD.refereeFeeDiscountRate).toFixed(2));
+
+          const codeEntry = `
+            <div class="stat">
+              <div class="label">Referral code</div>
+              <div class="row" style="margin-top:8px">
+                <input class="input" placeholder="Enter code (e.g., PRED-7G2K)" value="${escapeAttr(store.ui.forYouCodeInput)}" data-action="code_input" />
+                <button class="btn primary" data-action="submit_code">Apply</button>
+              </div>
+              <div class="hint">Referral relationships are created only when a code is validated by the referee (PRD). In this prototype, applying validates immediately.</div>
+            </div>
+          `;
+
+          const benefits = `
+            <div class="grid2" style="margin-top:12px">
+              <div class="stat">
+                <div class="label">Benefits</div>
+                <div class="value" style="font-size:14px">${fmtPct(PRD.refereeFeeDiscountRate)} fee discount</div>
+                <div class="sub">For ${PRD.dynamicWindowMonths} months from code validation</div>
+              </div>
+              <div class="stat">
+                <div class="label">Static reward (new users only)</div>
+                <div class="value" style="font-size:14px">${fmtUSD(PRD.staticRewardUSD)}</div>
+                <div class="sub">${hasCode ? (staticEligible ? "Eligible (once qualified)" : "Not eligible") : "Enter a code to see"}</div>
+              </div>
+            </div>
+          `;
+
+          const forfeits = hasCode ? `
+            <div class="hint" style="margin-top:10px">
+              <b>Applied ${appliedAtSignup ? "at signup (new user)" : "after signup (existing user)" }.</b>
+              ${appliedAtSignup ? "You can earn the static reward if you qualify within 30 days." : "Static reward is forfeited for existing user attachments (PRD)."}
+              ${missedStatic ? " Your 30-day window expired, so the static reward is forfeited. Dynamic rewards still apply (PRD)." : ""}
+              ${store.user.twitterBannedWithin30d ? " Twitter was banned within 30 days, so static rewards are not eligible (PRD)." : ""}
+            </div>
+          ` : "";
+
+          const tracker = hasCode ? `
+            <div class="stat" style="margin-top:12px">
+              <div class="label">Qualification tracker</div>
+              <div class="row" style="margin-top:6px">
+                <div style="font-weight:900; font-size:16px">${fmtUSD(store.user.tradingVolumeUSD, {decimals:0})} / ${fmtUSD(PRD.volumeThresholdUSD, {decimals:0})}</div>
+                ${qualified ? `<span class="pill green">Qualified</span>` : withinWindow ? `<span class="pill blue">${daysLeft}d left</span>` : `<span class="pill red">Expired</span>`}
+              </div>
+              <div style="margin-top:10px" class="progress"><div style="width:${Math.floor(progress*100)}%"></div></div>
+              <div class="split" style="margin-top:12px">
+                <button class="btn primary" data-action="cta_trade">Trade to progress</button>
+                <button class="btn" data-action="simulate_trade">Simulate +$120 volume</button>
+              </div>
+              <div class="hint">Referee must reach ${fmtUSD(PRD.volumeThresholdUSD, {decimals:0})} within 30 days of ${appliedAtSignup ? "signup" : "code entry"} to earn static. Dynamic discount still applies even if static is forfeited (PRD).</div>
+            </div>
+          ` : "";
+
+          const savings = hasCode ? `
+            <div class="grid2" style="margin-top:12px">
+              <div class="stat">
+                <div class="label">Total fees saved</div>
+                <div class="value">${fmtUSD(feesSaved)}</div>
+                <div class="sub">Based on ${fmtUSD(assumedFeesPaid)} fees paid</div>
+              </div>
+              <div class="stat">
+                <div class="label">Code validation</div>
+                <div class="value" style="font-size:14px">${fmtDateTimeUTC(validatedAt)}</div>
+                <div class="sub">All reward timers start from validation (PRD)</div>
+              </div>
+            </div>
+          ` : "";
+
+          const becomesReferrer = (qualified) ? `
+            <div class="banner" style="margin-top:12px; border-color: rgba(57,217,138,.22); background: linear-gradient(180deg, rgba(57,217,138,.10), rgba(57,217,138,.06));">
+              <div class="msg"><b>You’re qualified.</b> Upon qualification, you automatically unlock referrals and get a referral code (PRD). Switch to Overview to see your code.</div>
+              <button class="btn" data-action="goto_overview">Go to Overview</button>
+            </div>
+          ` : "";
+
+          const stateBanner = (hasCode && missedStatic) ? `
+            <div class="banner" style="margin-top:12px">
+              <div class="msg"><b>Static reward forfeited.</b> You missed the 30-day window. Dynamic rewards still apply and you can still become a referrer after qualifying (PRD).</div>
+              <button class="btn" data-action="goto_overview">See program</button>
+            </div>
+          ` : "";
+
+          return header + `
+            <div class="bd">
+              ${!hasCode ? codeEntry : `
+                <div class="stat">
+                  <div class="label">Referral relationship</div>
+                  <div class="row" style="margin-top:8px">
+                    <div>
+                      <div style="font-weight:900">Code <span class="code">${escapeHtml(store.referral.enteredCode)}</span></div>
+                      <div class="muted2" style="font-size:11.5px">Entered ${fmtDateShort(store.referral.enteredAt)} • ${appliedAtSignup ? "Applied at signup" : "Applied later"}</div>
+                    </div>
+                    <button class="btn" data-action="copy_code">Copy code</button>
+                  </div>
+                  <div class="hint">Referral linkage is permanent once validated; codes can’t be changed or removed (PRD).</div>
+                </div>
+              `}
+
+              ${benefits}
+              ${forfeits}
+              ${stateBanner}
+              ${tracker}
+              ${savings}
+              ${becomesReferrer}
+            </div>
+          `;
+        }
+
+        function renderDrawer() {
+          const backdrop = document.getElementById("drawerBackdrop");
+          const drawer = document.getElementById("drawer");
+          const open = !!store.ui.drawer.type;
+          backdrop.dataset.open = String(open);
+          drawer.dataset.open = String(open);
+          drawer.setAttribute("aria-hidden", String(!open));
+          if (!open) { drawer.innerHTML = ""; return; }
+
+          const type = store.ui.drawer.type;
+          if (type === "referee") {
+            const r = store.referees.find(x => x.id === store.ui.drawer.id);
+            if (!r) { closeDrawer(); return; }
+            const staticLine = (r.type === "new")
+              ? (r.staticUSD > 0 ? `${fmtUSD(PRD.staticRewardUSD)} earned (static)` : (r.staticPending ? `${fmtUSD(PRD.staticRewardUSD)} pending (static)` : `${fmtUSD(0)} static`))
+              : "No static for existing user attachments";
+            const rwEnd = addMonths(r.codeValidatedAt, PRD.dynamicWindowMonths);
+            drawer.innerHTML = `
+              <div class="dh">
+                <div>
+                  <div class="t">Referee: ${escapeHtml(r.username)}</div>
+                  <div class="s">Validated ${fmtDateTimeUTC(r.codeValidatedAt)} • ${r.type === "new" ? "New user" : "Existing user"} • Reward timers start at validation (PRD)</div>
+                </div>
+                <button class="btn" data-action="close_drawer">Close</button>
+              </div>
+              <div class="db">
+                <div class="grid2">
+                  <div class="stat">
+                    <div class="label">Status</div>
+                    <div class="value" style="font-size:16px">${renderStatusPill(r)}</div>
+                    <div class="sub">${escapeHtml(r.windowRemaining.text)}</div>
+                  </div>
+                  <div class="stat">
+                    <div class="label">Qualification</div>
+                    <div class="value" style="font-size:16px">${Math.floor(r.progress*100)}%</div>
+                    <div class="sub">${fmtUSD(r.volumeUSD, {decimals:0})} / ${fmtUSD(PRD.volumeThresholdUSD, {decimals:0})}</div>
+                  </div>
+                </div>
+
+                <div class="stat" style="margin-top:12px">
+                  <div class="label">Earnings breakdown</div>
+                  <div class="row" style="margin-top:6px">
+                    <div class="muted">Static</div><div style="font-weight:900">${escapeHtml(staticLine)}</div>
+                  </div>
+                  <div class="row" style="margin-top:6px">
+                    <div class="muted">Direct (dynamic)</div><div style="font-weight:900">${fmtUSD(r.dynDirectUSD)} (${fmtPct(PRD.referrerDirectRate)} of fees)</div>
+                  </div>
+                  <div class="row" style="margin-top:6px">
+                    <div class="muted">Indirect (dynamic)</div><div style="font-weight:900">${fmtUSD(r.dynIndirectUSD)} (${fmtPct(PRD.referrerIndirectRate)} of fees)</div>
+                  </div>
+                  <div class="row" style="margin-top:6px">
+                    <div class="muted">Total</div><div style="font-weight:950">${fmtUSD(r.totalUSD)}</div>
+                  </div>
+                  <div class="hint">Dynamic rewards are calculated on net trading fees actually collected by Pred (PRD). Fees proxy here: ${fmtUSD(r.feesPaidUSD)}.</div>
+                </div>
+
+                <div class="stat" style="margin-top:12px">
+                  <div class="label">Timers</div>
+                  <div class="row" style="margin-top:6px">
+                    <div class="muted">Static window</div>
+                    <div style="font-weight:900">${escapeHtml(r.windowRemaining.text)} (30d from validation)</div>
+                  </div>
+                  <div class="row" style="margin-top:6px">
+                    <div class="muted">Dynamic window</div>
+                    <div style="font-weight:900">${escapeHtml(r.rewardWindow.text)} (ends ${fmtDateShort(rwEnd)})</div>
+                  </div>
+                  <div class="hint">When ≤2 months remain, UI switches to days (PRD).</div>
+                </div>
+
+                ${r.notes ? `<div class="hint" style="margin-top:10px">${escapeHtml(r.notes)}</div>` : ""}
+              </div>
+            `;
+          } else if (type === "leader") {
+            const view = store.ui.leaderboardView;
+            const list = (view === "weekly" ? store.leaderboard.weekly : store.leaderboard.monthly);
+            const x = list.find(a => a.id === store.ui.drawer.id) || null;
+            const isMe = store.ui.drawer.id === "me";
+            const username = isMe ? store.user.username : (x ? x.username : "Unknown");
+            const total = isMe ? getTotalEarnedLifetimeUSD() : (x ? x.totalUSD : 0);
+            const direct = isMe ? sum(store.referees, r => r.totalDirectUSD) : (x ? x.directUSD : 0);
+            const indirect = isMe ? sum(store.referees, r => r.dynIndirectUSD) : (x ? x.indirectUSD : 0);
+            drawer.innerHTML = `
+              <div class="dh">
+                <div>
+                  <div class="t">Profile: ${escapeHtml(username)}</div>
+                  <div class="s">Prototype profile drawer (substitute for public profile navigation).</div>
+                </div>
+                <button class="btn" data-action="close_drawer">Close</button>
+              </div>
+              <div class="db">
+                <div class="grid3">
+                  <div class="stat">
+                    <div class="label">Total referral earnings</div>
+                    <div class="value">${fmtUSD(total)}</div>
+                    <div class="sub">Ranked by total (PRD)</div>
+                  </div>
+                  <div class="stat">
+                    <div class="label">Direct</div>
+                    <div class="value">${fmtUSD(direct)}</div>
+                    <div class="sub">20% fee share + static</div>
+                  </div>
+                  <div class="stat">
+                    <div class="label">Indirect</div>
+                    <div class="value">${fmtUSD(indirect)}</div>
+                    <div class="sub">5% second-degree</div>
+                  </div>
+                </div>
+                <div class="hint" style="margin-top:10px">Leaderboard excludes pending/reversed/invalidated rewards and excludes paused/withheld users (PRD). In this prototype, totals are deterministic mocks.</div>
+              </div>
+            `;
+          } else if (type === "distribution") {
+            const d = store.rewards.distributions.find(x => x.id === store.ui.drawer.id);
+            if (!d) { closeDrawer(); return; }
+            const period = `${fmtDateShort(d.periodStart)} → ${fmtDateShort(addDays(d.periodEnd, -1))}`;
+            drawer.innerHTML = `
+              <div class="dh">
+                <div>
+                  <div class="t">Distribution details</div>
+                  <div class="s">Period ${escapeHtml(period)} • Distributed ${fmtDateTimeUTC(d.distributionAt)}</div>
+                </div>
+                <button class="btn" data-action="close_drawer">Close</button>
+              </div>
+              <div class="db">
+                <div class="grid2">
+                  <div class="stat">
+                    <div class="label">Direct</div>
+                    <div class="value">${fmtUSD(d.directUSD)}</div>
+                    <div class="sub">Includes static + direct dynamic</div>
+                  </div>
+                  <div class="stat">
+                    <div class="label">Indirect</div>
+                    <div class="value">${fmtUSD(d.indirectUSD)}</div>
+                    <div class="sub">Second-degree earnings</div>
+                  </div>
+                </div>
+                <div class="stat" style="margin-top:12px">
+                  <div class="label">Total</div>
+                  <div class="value">${fmtUSD(d.totalUSD)}</div>
+                  <div class="sub">${d.claimedAt ? `Claimed ${fmtDateTimeUTC(d.claimedAt)}` : "Unclaimed (rolls over until claimed or 1y expiry)"}</div>
+                </div>
+                <div class="hint" style="margin-top:10px">Each claim is treated like a deposit transaction and appears in history (PRD).</div>
+              </div>
+            `;
+          }
+        }
+
+        function renderToasts() {
+          const el = document.getElementById("toasts");
+          if (!el) return;
+          el.innerHTML = store.ui.toasts.map(t => `
+            <div class="toast">
+              <div class="t">${escapeHtml(t.title)}</div>
+              <div class="b">${escapeHtml(t.body)}</div>
+            </div>
+          `).join("");
+        }
+
+        function escapeHtml(s) {
+          return String(s ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+        }
+        function escapeAttr(s) { return escapeHtml(s).replaceAll("\n", " "); }
+
+        // ===========================
+        // Actions
+        // ===========================
+        async function copyText(text, label) {
+          try {
+            await navigator.clipboard.writeText(text);
+            toast("Copied", `${label} copied to clipboard.`);
+          } catch {
+            // Fallback
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            toast("Copied", `${label} copied (fallback).`);
+          }
+        }
+
+        function simulateDistribution() {
+          // Create a distribution at the next schedule boundary and move it into history
+          const distAt = lastDistributionAt(NOW);
+          const { start, end } = distributionPeriodFor(distAt);
+          const direct = Number((store.rewards.accruedUSD * 0.17).toFixed(2));
+          const indirect = Number((store.rewards.accruedUSD * 0.03).toFixed(2));
+          const total = Number((direct + indirect).toFixed(2));
+          store.rewards.distributions.unshift({
+            id: `dist_${fmtDateShort(distAt)}_${store.rewards.distributions.length+1}`,
+            periodStart: start,
+            periodEnd: end,
+            distributionAt: distAt,
+            directUSD: direct,
+            indirectUSD: indirect,
+            totalUSD: total,
+            claimedAt: null
+          });
+          toast("Distribution", "Simulated a distribution entry (prototype).");
+        }
+
+        function claimRewards() {
+          if (!canClaimRewards()) {
+            toast("Claim unavailable", "Claim is disabled in the current state.");
+            return;
+          }
+          const claimable = getClaimableUSD();
+          // Mark all eligible unclaimed distributions as claimed at NOW (deposit-like).
+          const nowMs = NOW.getTime();
+          for (const d of store.rewards.distributions) {
+            const distMs = new Date(d.distributionAt).getTime();
+            const expired = (nowMs - distMs) > PRD.claimExpiryDays * 86400000;
+            if (!d.claimedAt && distMs <= nowMs && !expired) d.claimedAt = new Date(NOW);
+          }
+
+          store.rewards.claimHistory.unshift({
+            id: `claim_${fmtDateShort(NOW)}_${store.rewards.claimHistory.length+1}`,
+            at: new Date(NOW),
+            amountUSD: Number(claimable.toFixed(2)),
+            currency: "USDC",
+            status: "Completed",
+            note: "Referral rewards claim (deposit transaction)."
+          });
+          toast("Claim submitted", `Claimed ${fmtUSD(claimable)} (deposit transaction).`);
+        }
+
+        function onAction(action, el) {
+          if (action === "tab") {
+            store.ui.activeTab = el.dataset.tab;
+            render();
+          }
+          if (action === "goto_overview") { store.ui.activeTab = "Overview"; render(); }
+          if (action === "goto_referees") { store.ui.activeTab = "Referees"; render(); }
+          if (action === "goto_rewards") { store.ui.activeTab = "Rewards"; render(); }
+
+          if (action === "ref_filter") {
+            store.ui.refereesFilter = el.value;
+            render();
+          }
+          if (action === "ref_sort") {
+            store.ui.refereesSort = el.value;
+            render();
+          }
+          if (action === "lb_view") {
+            store.ui.leaderboardView = el.dataset.view;
+            render();
+          }
+
+          if (action === "open_referee") openDrawer("referee", el.dataset.id);
+          if (action === "open_leader") openDrawer("leader", el.dataset.id);
+          if (action === "open_me_rank") openDrawer("leader", "me");
+          if (action === "open_distribution") openDrawer("distribution", el.dataset.id);
+          if (action === "close_drawer") closeDrawer();
+
+          if (action === "cta_trade") toast("CTA", "Trade flow is out of scope for this single-page prototype.");
+          if (action === "cta_why") toast("Explainer", "Pred rewards verified trading activity to align incentives and deter abuse (PRD).");
+          if (action === "simulate_trade") {
+            store.user.tradingVolumeUSD = Number((store.user.tradingVolumeUSD + 120).toFixed(0));
+            toast("Simulated", `+${fmtUSD(120, {decimals:0})} volume`);
+            // If the user qualifies as referee, they auto-unlock referrer (PRD).
+            if (store.user.tradingVolumeUSD >= PRD.volumeThresholdUSD) {
+              store.referral.active = true;
+              if (!store.referral.code) store.referral.code = "PRED-7G2K";
+            }
+            render();
+          }
+
+          if (action === "copy_code") {
+            const code = store.referral.code || store.referral.enteredCode || "—";
+            copyText(code, "Code");
+          }
+          if (action === "copy_link") {
+            const code = store.referral.code || "PRED-7G2K";
+            const link = `${store.referral.linkBase}/${encodeURIComponent(code)}`;
+            copyText(link, "Referral link");
+          }
+          if (action === "share_stats") {
+            const code = store.referral.code || "PRED-7G2K";
+            const link = `${store.referral.linkBase}/${encodeURIComponent(code)}?earnings=${encodeURIComponent(getTotalEarnedLifetimeUSD().toFixed(2))}`;
+            copyText(link, "Shareable stats link");
+          }
+          if (action === "claim") {
+            claimRewards();
+            render();
+          }
+          if (action === "simulate_distribution") {
+            simulateDistribution();
+            render();
+          }
+          if (action === "dismiss_enforcement") {
+            toast("Acknowledged", "Enforcement banner acknowledged (state remains enforced).");
+          }
+
+          if (action === "submit_code") {
+            const code = (store.ui.forYouCodeInput || "").trim().toUpperCase();
+            if (!code) { toast("Missing code", "Enter a referral code."); return; }
+            // In-prototype behavior: validate immediately (PRD says relationship created on validation).
+            store.referral.enteredCode = code;
+            store.referral.enteredAt = new Date(NOW);
+            store.referral.validatedAt = new Date(NOW);
+            // Determine whether it was applied at signup: keep existing flag if already set; else set false for this action.
+            if (store.referral.appliedAtSignup === null) store.referral.appliedAtSignup = false;
+            toast("Code applied", `Referral code ${code} validated.`);
+            render();
+          }
+        }
+
+        // ===========================
+        // Event wiring
+        // ===========================
+        document.addEventListener("click", (e) => {
+          const el = e.target.closest("[data-action]");
+          if (!el) return;
+          // Avoid re-rendering on select clicks before a value change.
+          if (el.tagName === "SELECT") return;
+          const action = el.dataset.action;
+          // Filters/sorts/state are handled on change to avoid dropdown closing.
+          if (action === "ref_filter" || action === "ref_sort" || action === "state") return;
+          onAction(action, el);
+        });
+
+        document.addEventListener("change", (e) => {
+          const el = e.target;
+          if (!(el instanceof HTMLElement)) return;
+          const action = el.dataset.action;
+          if (!action) return;
+          if (action === "state") {
+            const key = el.value;
+            if (!StateKeys.includes(key)) return;
+            applyStatePreset(key);
+            toast("State switched", StateLabels[key]);
+          }
+          if (action === "ref_filter" || action === "ref_sort") onAction(action, el);
+        });
+
+        document.addEventListener("input", (e) => {
+          const el = e.target;
+          if (!(el instanceof HTMLElement)) return;
+          const action = el.dataset.action;
+          if (action === "code_input") {
+            store.ui.forYouCodeInput = el.value;
+          }
+        });
+
+        document.getElementById("drawerBackdrop").addEventListener("click", () => closeDrawer());
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeDrawer();
+        });
+
+        // Boot
+        applyStatePreset(store.ui.stateKey);
+      })();
+    </script>
+  </body>
+</html>
+
